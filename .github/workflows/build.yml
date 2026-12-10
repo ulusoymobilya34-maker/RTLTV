@@ -24,11 +24,355 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Prepare Android Project
+        id: prep
+        shell: bash
+        run: |
+          GRADLE_FILE="$(find . -maxdepth 3 \( -name 'settings.gradle.kts' -o -name 'settings.gradle' \) -not -path './.git/*' | head -n 1)"
+          if [ -n "$GRADLE_FILE" ]; then
+            PROJ_DIR="$(dirname "$GRADLE_FILE")"
+            echo "Found Gradle project in: $PROJ_DIR"
+            echo "proj_dir=$PROJ_DIR" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          HTML_FILE=""
+          if [ -f "index.html" ]; then
+            HTML_FILE="index.html"
+          else
+            HTML_FILE="$(find . -maxdepth 2 -type f \( -iname '*.html' -o -iname '*.htm' \) -not -path './.git/*' | head -n 1)"
+          fi
+
+          if [ -z "$HTML_FILE" ]; then
+            echo "::error::Depoda ne settings.gradle.kts ne de HTML dosyası bulundu. Lütfen ZIP içeriğini veya HTML dosyanızı (ör. NeXoTV.html) deponun ana dizinine yükleyin."
+            exit 1
+          fi
+
+          echo "Gradle projesi bulunamadı; HTML dosyasından otomatik Android projesi hazırlanıyor: $HTML_FILE"
+          mkdir -p app/src/main/assets app/src/main/res/drawable app/src/main/res/values app/src/main/res/xml "app/src/main/java/com/nexo/tv"
+          cp "$HTML_FILE" app/src/main/assets/index.html
+
+          cat <<'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "NeXoIPTV"
+          include(":app")
+          EOF
+
+          cat <<'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat <<'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat <<'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.nexo.tv"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.nexo.tv"
+                  minSdk = 24
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+              buildTypes {
+                  release { isMinifyEnabled = false }
+                  debug { applicationIdSuffix = ".debug" }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("androidx.activity:activity-ktx:1.9.2")
+          }
+          EOF
+
+          cat <<'EOF' > app/src/main/res/xml/network_security_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true">
+                  <trust-anchors>
+                      <certificates src="system" />
+                      <certificates src="user" />
+                  </trust-anchors>
+              </base-config>
+          </network-security-config>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">NeXo TV</string>
+          </resources>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.NeXoIptv" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:windowBackground">@android:color/black</item>
+                  <item name="android:statusBarColor">@android:color/black</item>
+                  <item name="android:navigationBarColor">@android:color/black</item>
+              </style>
+          </resources>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#0B0F17" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#0EA5E9" android:pathData="M38,32 L78,54 L38,76 Z"/>
+          </vector>
+          EOF
+
+          cat <<'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.software.leanback" android:required="false" />
+              <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+              <application
+                  android:allowBackup="true"
+                  android:hardwareAccelerated="true"
+                  android:icon="@drawable/ic_launcher"
+                  android:roundIcon="@drawable/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="true"
+                  android:networkSecurityConfig="@xml/network_security_config"
+                  android:theme="@style/Theme.NeXoIptv">
+                  <activity
+                      android:name=".MainActivity"
+                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:screenOrientation="fullSensor">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                          <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat <<'EOF' > "app/src/main/java/com/nexo/tv/MainActivity.kt"
+          package com.nexo.tv
+
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.app.DownloadManager
+          import android.content.ContentValues
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Environment
+          import android.provider.MediaStore
+          import android.util.Base64
+          import android.view.View
+          import android.view.ViewGroup
+          import android.view.WindowManager
+          import android.webkit.*
+          import android.widget.FrameLayout
+          import android.widget.Toast
+          import androidx.activity.OnBackPressedCallback
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.ContextCompat
+          import androidx.core.view.WindowCompat
+          import androidx.core.view.WindowInsetsCompat
+          import androidx.core.view.WindowInsetsControllerCompat
+          import java.io.File
+          import java.io.FileOutputStream
+
+          class MainActivity : AppCompatActivity() {
+              private lateinit var webView: WebView
+              private var customView: View? = null
+              private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+              private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+              private var pendingPermissionRequest: PermissionRequest? = null
+
+              private val fileChooserLauncher = registerForActivityResult(
+                  ActivityResultContracts.StartActivityForResult()
+              ) { result ->
+                  val uris: Array<Uri>? = if (result.resultCode == RESULT_OK) {
+                      result.data?.data?.let { arrayOf(it) }
+                  } else null
+                  fileUploadCallback?.onReceiveValue(uris)
+                  fileUploadCallback = null
+              }
+
+              private val cameraPermissionLauncher = registerForActivityResult(
+                  ActivityResultContracts.RequestPermission()
+              ) { granted ->
+                  val req = pendingPermissionRequest
+                  pendingPermissionRequest = null
+                  if (req != null) { if (granted) req.grant(req.resources) else req.deny() }
+              }
+
+              inner class AndroidDownloadBridge {
+                  @JavascriptInterface
+                  fun saveBase64File(base64Data: String, fileName: String, mimeType: String) {
+                      try {
+                          val bytes = Base64.decode(base64Data.substringAfter(","), Base64.DEFAULT)
+                          val safeName = fileName.ifBlank { "NeXo_Kayit_${System.currentTimeMillis()}.webm" }
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              val values = ContentValues().apply {
+                                  put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                                  put(MediaStore.Downloads.MIME_TYPE, mimeType.ifBlank { "video/webm" })
+                                  put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                              }
+                              contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.let { uri ->
+                                  contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                              }
+                          } else {
+                              val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                              if (!dir.exists()) dir.mkdirs()
+                              FileOutputStream(File(dir, safeName)).use { it.write(bytes) }
+                          }
+                          runOnUiThread { Toast.makeText(this@MainActivity, "Kaydedildi: $safeName", Toast.LENGTH_SHORT).show() }
+                      } catch (e: Exception) {
+                          runOnUiThread { Toast.makeText(this@MainActivity, "Hata: ${e.message}", Toast.LENGTH_SHORT).show() }
+                      }
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                  enableImmersiveBars()
+                  val rootLayout = FrameLayout(this)
+                  webView = WebView(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                      setBackgroundColor(android.graphics.Color.parseColor("#121212"))
+                  }
+                  rootLayout.addView(webView)
+                  setContentView(rootLayout)
+                  webView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      databaseEnabled = true
+                      mediaPlaybackRequiresUserGesture = false
+                      allowFileAccess = true
+                      allowContentAccess = true
+                      @Suppress("DEPRECATION") allowFileAccessFromFileURLs = true
+                      @Suppress("DEPRECATION") allowUniversalAccessFromFileURLs = true
+                      loadWithOverviewMode = true
+                      useWideViewPort = true
+                      mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                  }
+                  webView.addJavascriptInterface(AndroidDownloadBridge(), "AndroidDownloadBridge")
+                  webView.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
+                      if (url.startsWith("blob:")) {
+                          val safeName = URLUtil.guessFileName(url, contentDisposition, mimetype)
+                          webView.evaluateJavascript("(function(){fetch('$url').then(function(r){return r.blob();}).then(function(b){var fr=new FileReader();fr.onloadend=function(){AndroidDownloadBridge.saveBase64File(fr.result,'$safeName',b.type||'video/webm');};fr.readAsDataURL(b);});})();", null)
+                      } else {
+                          val req = DownloadManager.Request(Uri.parse(url)).apply {
+                              setMimeType(mimetype)
+                              addRequestHeader("User-Agent", userAgent)
+                              setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                              setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, contentDisposition, mimetype))
+                          }
+                          (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+                      }
+                  }
+                  webView.webViewClient = object : WebViewClient() {
+                      override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = false
+                  }
+                  webView.webChromeClient = object : WebChromeClient() {
+                      override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                          if (customView != null) { callback?.onCustomViewHidden(); return }
+                          customView = view; customViewCallback = callback
+                          (window.decorView as ViewGroup).addView(customView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                          enableImmersiveBars()
+                      }
+                      override fun onHideCustomView() {
+                          customView?.let { (window.decorView as ViewGroup).removeView(it) }
+                          customView = null; customViewCallback?.onCustomViewHidden(); customViewCallback = null
+                          enableImmersiveBars()
+                      }
+                      override fun onPermissionRequest(request: PermissionRequest?) {
+                          if (request == null) return
+                          if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
+                              ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                              pendingPermissionRequest = request
+                              cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                          } else { request.grant(request.resources) }
+                      }
+                      override fun onShowFileChooser(w: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
+                          fileUploadCallback?.onReceiveValue(null); fileUploadCallback = cb
+                          val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
+                          fileChooserLauncher.launch(Intent.createChooser(i, "Dosya Seç"))
+                          return true
+                      }
+                  }
+                  onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                      override fun handleOnBackPressed() {
+                          if (customView != null) webView.webChromeClient?.onHideCustomView()
+                          else if (webView.canGoBack()) webView.goBack()
+                          else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+                      }
+                  })
+                  webView.loadUrl("file:///android_asset/index.html")
+              }
+
+              private fun enableImmersiveBars() {
+                  WindowCompat.setDecorFitsSystemWindows(window, false)
+                  WindowInsetsControllerCompat(window, window.decorView).apply {
+                      hide(WindowInsetsCompat.Type.systemBars())
+                      systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                  }
+              }
+          }
+          EOF
+          echo "proj_dir=." >> "$GITHUB_OUTPUT"
+
       - name: Build Debug APK
+        working-directory: ${{ steps.prep.outputs.proj_dir }}
         run: gradle assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: NeXo-Iptv-Player-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
