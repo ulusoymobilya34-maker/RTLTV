@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTL 66 Player</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+:root{--bg:#121212;--card:#1e1e1e;--card2:#2b2b2b;--acc:#2563eb;--acc2:#3b82f6;--gold:#f59e0b;--em:#10b981;--pur:#c4b5fd;--red:#ef4444;--cy:#06b6d4;--text:#f1f5f9;--mut:#a1a1aa;--bd:#3a3a3a;--clock-color:#f1f5f9;--clock-size:13px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{padding:10px 10px 0;background:var(--bg);color:var(--text);font-family:-apple-system,Roboto,sans-serif;height:100dvh;display:flex;flex-direction:column;transition:background-color .2s ease}
+body.cinema .fixed-header > :not(.pw):not(.box){display:none}
+body.cinema .list{display:none}
+body.cinema .pw{margin-bottom:10px}
+body.cinema .cinema-back{display:inline-flex}
+.cinema-back{position:fixed;top:12px;left:12px;z-index:120;display:none;align-items:center;gap:5px;background:rgba(24,24,24,.88);border:1px solid var(--bd);color:#93c5fd;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;backdrop-filter:blur(4px)}
+.cinema-back:active{background:var(--acc);color:#fff}
+.app{max-width:540px;width:100%;margin:0 auto;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.fixed-header{flex-shrink:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.bt{font-size:15px;font-weight:800;color:#60a5fa}
+.bs{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.clock{font-size:var(--clock-size);color:var(--clock-color);font-weight:700;font-variant-numeric:tabular-nums;background:var(--card);border:1px solid var(--bd);padding:4px 8px;border-radius:8px;line-height:1.15}
+.pw{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:7px;touch-action:manipulation}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+.fs-overlay-btn{position:absolute;right:10px;bottom:10px;background:rgba(18,18,18,.78);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;z-index:5}
+#diag{display:none;position:absolute;inset:0;background:rgba(18,18,18,.95);flex-direction:column;justify-content:center;align-items:center;padding:14px;text-align:center;gap:8px;font-size:12px;z-index:10}
+#diag b{color:var(--gold);font-size:14px}#diag code{color:#fca5a5;word-break:break-all;font-size:11px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:9px 11px;margin-bottom:7px}
+.box-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.an{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac{font-size:11px;color:var(--gold);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-pair{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.nav-step{background:var(--card2);border:1px solid var(--bd);color:var(--text);border-radius:8px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;line-height:1}
+.nav-step:active{background:var(--acc);border-color:var(--acc2);color:#fff}
+.grid-mini{background:var(--card2);border:1px solid var(--bd);color:var(--text);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;line-height:1}
+.epg-mini{margin-top:7px;display:flex;flex-direction:column;gap:4px;font-size:11px}
+.epg-line{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epg-tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;flex-shrink:0;letter-spacing:.3px}
+.tag-prev{background:#334155;color:#e2e8f0}
+.tag-now{background:var(--gold);color:#111827}
+.tag-next{background:#27272a;color:#d4d4d8}
+.epg-time{color:#93c5fd;font-weight:700;font-variant-numeric:tabular-nums;flex-shrink:0}
+.epg-prog{color:var(--text);overflow:hidden;text-overflow:ellipsis}
+.epg-bar-wrap{width:100%;height:3px;background:#2f2f2f;border-radius:99px;overflow:hidden;margin:2px 0 1px}
+.epg-bar{height:100%;width:45%;background:var(--gold);border-radius:99px;transition:width .4s ease}
+.act5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:7px}
+.act-btn{background:var(--card);border:1px solid var(--bd);border-radius:11px;padding:7px 4px;color:var(--text);font-size:10px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.act-btn span.ic{font-size:14px;line-height:1.1}
+.act-btn.on{background:var(--card2);border-color:#60a5fa;color:#93c5fd}
+.act-btn.rec.on{border-color:var(--red);color:#fca5a5}
+.row{display:grid;gap:6px;margin-bottom:7px}
+.r5{grid-template-columns:1.25fr 1.25fr .95fr .9fr 1fr}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r3{grid-template-columns:repeat(3,1fr)}
+.r2{grid-template-columns:repeat(2,1fr)}
+.pill{border:1px solid transparent;border-radius:10px;padding:8px 5px;font-size:11px;font-weight:800;cursor:pointer;color:#111827;background:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill.on{outline:2px solid #fff}
+.p-g{background:var(--gold)}
+.p-e{background:var(--em)}
+.p-y{background:#fde68a}
+.p-r{background:#7f1d1d;color:#fecaca}
+.p-p{background:#4c1d95;color:#ede9fe}
+.p-c{background:#155e75;color:#cffafe}
+.btn{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 8px;color:var(--text);font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn.pri{background:var(--acc);border-color:var(--acc2);width:100%;margin-bottom:8px;padding:11px}
+.btn.sm{padding:6px 9px;font-size:11px;border-radius:8px}
+.btn.del{background:#3f1318;border-color:#7f1d1d;color:#fca5a5}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:6px 11px;margin-bottom:7px}
+.search input{flex:1;background:transparent;border:0;outline:0;color:var(--text);font-size:13px;min-width:0}
+.cnt{background:var(--card2);border:1px solid var(--bd);color:#60a5fa;font-size:11px;font-weight:800;padding:4px 8px;border-radius:8px}
+.list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-bottom:24px}
+.list.compact{gap:4px}
+.list.compact .ch{padding:6px 9px;border-radius:10px}
+.list.compact .logo{width:34px;height:34px;font-size:9px}
+.list.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+.list.grid .ch{flex-direction:column;align-items:stretch;gap:6px;padding:8px;text-align:center}
+.list.grid .logo{width:100%;height:56px;border-radius:10px}
+.list.grid .meta{width:100%}
+.list.grid .ct,.list.grid .cs{text-align:center}
+.list.grid .fav-star{position:absolute;top:6px;right:6px;background:rgba(18,18,18,.72);border-radius:7px;padding:2px 5px;font-size:13px}
+.list.grid .ch{position:relative}
+.ch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;cursor:pointer;flex-shrink:0}
+.ch.play{background:var(--acc);border-color:var(--acc2)}
+.logo{width:44px;height:44px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--mut);flex-shrink:0;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain;display:block;padding:2px}
+.meta{flex:1;min-width:0}.ct{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cs{font-size:11px;color:#93c5fd;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch.play .cs{color:#e0f2fe}
+.ch-epg-track{width:100%;height:3px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-top:5px}
+.ch-epg-fill{height:100%;background:var(--gold);border-radius:99px;transition:width .35s ease}
+.fav-star{background:transparent;border:0;color:var(--mut);font-size:16px;cursor:pointer;padding:4px;line-height:1}
+.fav-star.on{color:var(--gold)}
+.mb{position:fixed;inset:0;background:rgba(10,10,10,.82);display:none;align-items:center;justify-content:center;padding:14px;z-index:99}
+.mb.open{display:flex}
+.modal{width:100%;max-width:460px;background:#242424;border:1px solid var(--bd);border-radius:18px;padding:16px;max-height:86vh;overflow-y:auto}
+.m-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.m-back{background:var(--card);border:1px solid var(--bd);color:#93c5fd;border-radius:9px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0}
+.m-back:active{background:var(--acc);color:#fff}
+.mt{font-size:17px;font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbl{font-size:12px;font-weight:700;margin:12px 0 6px;color:#d4d4d8}
+.in{width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px;margin-bottom:8px;font-family:inherit}
+.opt{width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;color:var(--text);font-size:12px;font-weight:700;margin-bottom:6px;cursor:pointer}
+.opt.on{background:var(--acc);border-color:var(--acc2)}
+.color-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:8px}
+.swatch{height:34px;border-radius:9px;border:2px solid rgba(255,255,255,.16);cursor:pointer;position:relative;padding:0}
+.swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc2)}
+.cat-hide-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.cat-hide-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.cat-hide-name.hidden-cat{color:var(--mut);text-decoration:line-through}
+.saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;margin-bottom:7px}
+.saved-info{flex:1;min-width:0}
+.saved-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-sub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.saved-act{display:flex;gap:6px;flex-shrink:0}
+.epg-row{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;margin-bottom:7px}
+.epg-t{font-size:11px;font-weight:800;color:#60a5fa}
+.epg-n{font-size:13px;font-weight:700;margin-top:2px}
+.qr-box{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:8px;text-align:center;padding:8px}
+.qr-box video{width:100%;max-height:220px;display:block;background:#000;border-radius:8px}
+.qr-box img{max-width:190px;width:100%;height:auto;border-radius:10px;display:inline-block;background:#fff;padding:6px}
+.code-badge{background:var(--card);border:1px dashed var(--acc2);border-radius:12px;padding:10px 12px;text-align:center;margin-bottom:8px}
+.code-num{font-size:18px;font-weight:900;letter-spacing:2px;color:#93c5fd;font-variant-numeric:tabular-nums}
+.sub-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px}
+.sub-row:last-child{border-bottom:0}
+.sub-k{color:var(--mut);font-weight:700}
+.sub-v{color:var(--text);font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.sub-v.ok{color:var(--em)}
+.sub-v.warn{color:var(--gold)}
+.sub-v.bad{color:#fca5a5}
+.multi-dock{position:fixed;right:10px;bottom:54px;width:300px;max-width:calc(100vw - 20px);background:#1b1b1b;border:1px solid var(--acc2);border-radius:14px;padding:8px;z-index:110;display:none;box-shadow:0 8px 24px rgba(0,0,0,.7)}
+.multi-dock.open{display:block}
+.multi-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:11px;font-weight:800;color:#93c5fd}
+.multi-grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.multi-cell{background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:4px}
+.multi-cell video{width:100%;aspect-ratio:16/9;border-radius:6px;background:#000;display:block}
+.multi-cell-bar{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px;font-size:10px;font-weight:700}
+.multi-slot-box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2e2e2e;border:1px solid var(--bd);padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;z-index:200;display:none;max-width:90%;text-align:center;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<button class="cinema-back" id="bCinemaBack">↩ Geri</button>
+<div class="app">
+  <div class="fixed-header">
+    <div class="top">
+      <div>
+        <div class="bt" id="listName">RTL 66 Player</div>
+        <div class="bs" id="listSub">Hazır</div>
+      </div>
+      <div class="clock" id="clock">00:00:00</div>
+    </div>
+
+    <div class="pw" id="pw">
+      <video id="video" controls playsinline crossorigin="anonymous"></video>
+      <button class="fs-overlay-btn" id="bVidFs">Tam Ekran</button>
+      <div id="diag">
+        <b id="diagTitle">⚠️ Yayın Oynatılamadı</b>
+        <div id="diagMsg"></div>
+        <code id="diagCode"></code>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="bCopy">🔗 Linki Kopyala</button>
+          <button class="btn" id="bDiagClose">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-top">
+        <div style="min-width:0;flex:1">
+          <div class="an" id="curName">Kanal Seçilmedi</div>
+          <div class="ac" id="curCat">📁 GENEL</div>
+        </div>
+        <div class="nav-pair">
+          <button class="nav-step" id="bPrevCh" title="Önceki Kanal">◀</button>
+          <button class="nav-step" id="bNextCh" title="Sonraki Kanal">▶</button>
+          <button class="grid-mini" id="bGridQuick" title="Kategoriler">⊞</button>
+        </div>
+      </div>
+      <div class="epg-mini" id="epgMini">
+        <div class="epg-line"><span class="epg-tag tag-prev" id="tagPrev">ÖNCE</span><span class="epg-time" id="epgPrevTime">--:-- - --:--</span><span class="epg-prog" id="epgPrevTxt">Önceki Yayın</span></div>
+        <div class="epg-line"><span class="epg-tag tag-now" id="tagNow">ŞİMDİ</span><span class="epg-time" id="epgNowTime">--:-- - --:--</span><span class="epg-prog" id="epgNowTxt">Canlı Yayın</span></div>
+        <div class="epg-bar-wrap"><div class="epg-bar" id="epgBar"></div></div>
+        <div class="epg-line"><span class="epg-tag tag-next" id="tagNext">SONRA</span><span class="epg-time" id="epgNextTime">--:-- - --:--</span><span class="epg-prog" id="epgNextTxt">Sıradaki Yayın</span></div>
+      </div>
+    </div>
+
+    <div class="act5">
+      <button class="act-btn rec" id="bRec"><span class="ic">⏺</span><span id="lblRec">Kaydet</span></button>
+      <button class="act-btn" id="bFav"><span class="ic">☆</span><span id="lblFav">Favori</span></button>
+      <button class="act-btn" id="bEpg"><span class="ic">📅</span><span id="lblEpg">EPG</span></button>
+      <button class="act-btn" id="bFull"><span class="ic">⛶</span><span id="lblFull">Tam Ekran</span></button>
+      <button class="act-btn" id="bCinema"><span class="ic">🎬</span><span id="lblCinema">Sinema</span></button>
+    </div>
+
+    <div class="row r5">
+      <button class="pill p-g" id="bCat">Kategoriler</button>
+      <button class="pill p-e" id="bLists">Giriş Listesi</button>
+      <button class="pill p-y" id="t-LIVE">Canlı TV</button>
+      <button class="pill p-r" id="t-VOD">Filmler</button>
+      <button class="pill p-p" id="t-SERIES">Diziler</button>
+    </div>
+
+    <div class="row r4">
+      <button class="pill p-c" id="t-RADIO">Radyo</button>
+      <button class="btn" id="bMode">☰ Mod ▾</button>
+      <button class="btn" id="bOpts">⚙ Seçenek ▾</button>
+      <button class="btn" id="bSettings">⚙ Ayarlar</button>
+    </div>
+
+    <div class="search">🔍<input id="q" placeholder="Kanal ara..."><span class="cnt" id="cnt">0</span></div>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<!-- 4 Ayrı Çoklu Kanal Yüzer Pencere -->
+<div class="multi-dock" id="multiDock">
+  <div class="multi-head">
+    <span>🖥 4 Çoklu Kanal</span>
+    <button class="btn sm" id="bMultiCloseAll">✕</button>
+  </div>
+  <div class="multi-grid4" id="multiGrid4"></div>
+</div>
+
+<div class="mb" id="listM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="listM">↩ Geri</button>
+    <div class="mt" id="mListsTitle">Giriş Listesi</div>
+  </div>
+
+  <div class="lbl" id="lblSavedLists">📌 Kayıtlı Listeler</div>
+  <div id="savedList"></div>
+
+  <div class="lbl" id="lblAddM3U">1. M3U veya Xtream Linki Ekle</div>
+  <input class="in" id="title" placeholder="Liste adı (isteğe bağlı)">
+  <input class="in" id="url" placeholder="http://sunucu/get.php?username=..&password=..&type=m3u_plus">
+  <button class="btn pri" id="bLoadUrl">+ Kaydet ve Yükle</button>
+
+  <div class="lbl" id="lblAddXtream">2. Xtream Girişi Ekle</div>
+  <input class="in" id="xh" placeholder="Sunucu (http://host:port)">
+  <input class="in" id="xu" placeholder="Kullanıcı adı">
+  <input class="in" id="xp" type="password" placeholder="Şifre">
+  <button class="btn pri" id="bXtream">⚡ Kaydet ve Bağlan</button>
+
+  <button class="btn" id="cListM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<div class="mb" id="catM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="catM">↩ Geri</button>
+    <div class="mt" id="mCatTitle">Kategoriler</div>
+  </div>
+  <div id="catList"></div>
+  <button class="btn" id="cCatM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<div class="mb" id="epM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="epM">↩ Geri</button>
+    <div class="mt" id="epTitle">Bölümler</div>
+  </div>
+  <div id="epList"></div>
+  <button class="btn" id="cEpM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<div class="mb" id="epgM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="epgM">↩ Geri</button>
+    <div class="mt" id="epgTitle">EPG Program Akışı</div>
+  </div>
+  <div id="epgList"></div>
+  <button class="btn" id="cEpgM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<div class="mb" id="modeM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="modeM">↩ Geri</button>
+    <div class="mt" id="mModeTitle">Kanal Modu</div>
+  </div>
+  <button class="opt" data-mode="normal" id="optModeNormal">📋 Standart Liste Görünümü</button>
+  <button class="opt" data-mode="compact" id="optModeCompact">▤ Kompakt Liste Görünümü</button>
+  <button class="opt" data-mode="grid" id="optModeGrid">⊞ Izgara Görünümü (2 Sütun)</button>
+  <button class="opt" data-mode="favs" id="optModeFavs">★ Sadece Favori Kanallar</button>
+  <button class="opt" data-mode="all" id="optModeAll">🌐 Tüm İçeriklere Dön</button>
+  <button class="btn" id="cModeM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<div class="mb" id="optsM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="optsM">↩ Geri</button>
+    <div class="mt" id="mOptsTitle">Seçenekler</div>
+  </div>
+  <button class="opt" id="optCopyUrl">🔗 Aktif Yayın Linkini Kopyala</button>
+  <button class="opt" id="optDiag">🩺 Yayın Tanılama Ekranını Aç/Kapat</button>
+  <button class="opt" id="optCinema">🎬 Sinema Modunu Aç/Kapat</button>
+  <button class="opt" id="optClearFilter">🔄 Filtre ve Aramayı Temizle</button>
+  <button class="btn" id="cOptsM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<div class="mb" id="setM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="setM">↩ Geri</button>
+    <div class="mt" id="mSetTitle">RTL 66 Player Ayarları</div>
+  </div>
+
+  <button class="opt" id="toggleLangPanelBtn">🌐 Dil Seçeneği (Göster / Gizle)</button>
+  <div id="langPanelWrap" style="display:none">
+    <div class="lbl" id="lblLang">🌐 Dil / Language</div>
+    <div class="row r4" style="margin-bottom:8px">
+      <button class="opt" data-lang="tr" style="text-align:center;padding:8px 4px;margin:0">Türkçe</button>
+      <button class="opt" data-lang="de" style="text-align:center;padding:8px 4px;margin:0">Deutsch</button>
+      <button class="opt" data-lang="fr" style="text-align:center;padding:8px 4px;margin:0">Français</button>
+      <button class="opt" data-lang="nl" style="text-align:center;padding:8px 4px;margin:0">Nederlands</button>
+    </div>
+  </div>
+
+  <button class="opt" id="toggleBgPaletteBtn">🎨 Arka Plan Renkleri (Göster / Gizle)</button>
+  <div id="bgPaletteWrap" style="display:none">
+    <div class="lbl" id="lblBgColors">🎨 Arka Plan Rengi (30 Renk)</div>
+    <div class="color-grid" id="bgColorGrid"></div>
+  </div>
+
+  <button class="opt" id="toggleClockPanelBtn">🕒 Saat Rengi ve Boyutu (Göster / Gizle)</button>
+  <div id="clockPanelWrap" style="display:none">
+    <div class="lbl">🕒 Saat Rengi ve Boyutu</div>
+    <div class="row r3" style="margin-bottom:6px">
+      <button class="opt" data-clock-size="small" id="clkSzSmall" style="text-align:center;padding:8px 4px;margin:0">Küçük</button>
+      <button class="opt" data-clock-size="medium" id="clkSzMedium" style="text-align:center;padding:8px 4px;margin:0">Orta</button>
+      <button class="opt" data-clock-size="large" id="clkSzLarge" style="text-align:center;padding:8px 4px;margin:0">Büyük</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <input type="color" id="clockColorPicker" value="#f1f5f9" style="width:44px;height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:2px;cursor:pointer">
+      <button class="btn sm" data-clk-col="#f1f5f9">Beyaz</button>
+      <button class="btn sm" data-clk-col="#f59e0b">Turuncu</button>
+      <button class="btn sm" data-clk-col="#10b981">Yeşil</button>
+      <button class="btn sm" data-clk-col="#60a5fa">Mavi</button>
+    </div>
+  </div>
+
+  <button class="opt" id="toggleDefTypePanelBtn">📺 Varsayılan İçerik Türü (Göster / Gizle)</button>
+  <div id="defTypePanelWrap" style="display:none">
+    <div class="lbl" id="lblDefType">Varsayılan İçerik Türü</div>
+    <button class="opt" data-def-type="ALL" id="defAll">Tümü</button>
+    <button class="opt" data-def-type="LIVE" id="defLive">Canlı TV</button>
+    <button class="opt" data-def-type="VOD" id="defVod">Filmler</button>
+    <button class="opt" data-def-type="SERIES" id="defSeries">Diziler</button>
+    <button class="opt" data-def-type="RADIO" id="defRadio">Radyo</button>
+  </div>
+
+  <div class="lbl">⚙ Hızlı Araçlar ve Yönetim</div>
+  <button class="opt" id="openSubInfoBtn">🪪 Üyelik Tarihi & Bağlantı Bilgisi</button>
+  <button class="opt" id="openCatHideModalBtn">🙈 Kategori Gizleme</button>
+  <button class="opt" id="openMultiScreenBtn">🖥 Çoklu Kanal (4 Ayrı Kanal)</button>
+  <button class="opt" id="openRemoteLoadBtn">📡 Uzaktan Yükleme (Cihaz Kodu)</button>
+  <button class="opt" id="openEngineBtn">🎞 Oynatıcı Motor Seçimi</button>
+  <button class="opt" id="openLockBtn">🔒 Ayarları Kitleme</button>
+  <button class="opt" id="openRecentBtn">🕒 Son İzlenenler</button>
+  <button class="opt" id="openQrBtn">📷 QR Kod (TV / Telefon Yükleme)</button>
+
+  <div class="lbl" id="lblPlayView">Oynatma ve Görünüm</div>
+  <button class="opt" id="setAutoPlay">▶ Seçildiğinde Otomatik Oynat: Açık</button>
+  <button class="opt" id="setCompact">▤ Kompakt Satır Modu: Kapalı</button>
+
+  <div id="dataMgmtSection" style="display:none">
+    <div class="lbl" id="lblDataMgmt">Veri Yönetimi</div>
+    <button class="btn del" id="setClearFavs" style="width:100%;margin-bottom:8px">★ Tüm Favorileri Temizle</button>
+    <button class="btn del" id="setResetAll" style="width:100%">🗑 Kayıtlı Listeleri ve Ayarları Sıfırla</button>
+  </div>
+  <button class="btn" id="cSetM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<!-- Üyelik Tarihi & Bağlantı Bilgisi Modal -->
+<div class="mb" id="subM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="subM">↩ Geri</button>
+    <div class="mt">🪪 Üyelik Tarihi</div>
+  </div>
+
+  <div class="sub-card">
+    <div class="sub-row"><span class="sub-k">Durum</span><span class="sub-v ok" id="subStatusVal">Bilinmiyor</span></div>
+    <div class="sub-row"><span class="sub-k">Başlama Tarihi</span><span class="sub-v" id="subStartVal">--.--.----</span></div>
+    <div class="sub-row"><span class="sub-k">Bitiş Tarihi</span><span class="sub-v warn" id="subEndVal">--.--.----</span></div>
+    <div class="sub-row"><span class="sub-k">Kalan Süre</span><span class="sub-v" id="subRemainVal">--</span></div>
+    <div class="sub-row"><span class="sub-k">Kaç Kişilik (Max Bağlantı)</span><span class="sub-v" id="subMaxConnVal">--</span></div>
+    <div class="sub-row"><span class="sub-k">Online Olanlar (Aktif Bağlantı)</span><span class="sub-v ok" id="subActiveConnVal">--</span></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+    <button class="btn" id="bRefreshSub" style="background:var(--acc);border-color:var(--acc2)">🔄 Panelden Yenile</button>
+    <button class="btn" id="bToggleManualSub">✏ Manuel Düzenle</button>
+  </div>
+
+  <div id="manualSubBox" style="display:none" class="sub-card">
+    <div class="lbl" style="margin-top:0">Başlama Tarihi</div>
+    <input class="in" type="date" id="subStartInput">
+    <div class="lbl">Bitiş Tarihi</div>
+    <input class="in" type="date" id="subEndInput">
+    <div class="row r2" style="margin-bottom:6px">
+      <div>
+        <div class="lbl" style="margin-top:0">Kaç Kişilik</div>
+        <input class="in" type="number" min="1" max="999" id="subMaxInput" placeholder="Örn: 2" style="margin-bottom:0">
+      </div>
+      <div>
+        <div class="lbl" style="margin-top:0">Online Olanlar</div>
+        <input class="in" type="number" min="0" max="999" id="subActiveInput" placeholder="Örn: 1" style="margin-bottom:0">
+      </div>
+    </div>
+    <button class="btn pri" id="bSaveManualSub" style="margin-top:8px;margin-bottom:0">💾 Kaydet</button>
+  </div>
+
+  <button class="btn" data-close-modal="subM" style="width:100%;margin-top:6px">Kapat</button>
+</div></div>
+
+<!-- Kategori Gizleme Modal -->
+<div class="mb" id="catHideM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="catHideM">↩ Geri</button>
+    <div class="mt" id="lblCatHide">🙈 Kategori Gizleme</div>
+  </div>
+  <button class="opt" id="setHideAllCats">🚫 Tüm Kategorileri Gizle: Kapalı</button>
+  <div class="lbl" id="lblCatHideSingle">Tek Tek Kategori Gizle / Göster</div>
+  <div id="catHideList"></div>
+  <button class="btn" data-close-modal="catHideM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<!-- 4 Ayrı Çoklu Kanal Modal -->
+<div class="mb" id="multiM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="multiM">↩ Geri</button>
+    <div class="mt">🖥 Çoklu Kanal (4 Ayrı Kanal)</div>
+  </div>
+  <div id="multiSlotsForm"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+    <button class="btn" id="bMultiStartAll" style="background:var(--acc);border-color:var(--acc2)">▶ 4 Kanalı Başlat</button>
+    <button class="btn del" id="bMultiStopAll">⏹ Tümünü Kapat</button>
+  </div>
+  <button class="btn" data-close-modal="multiM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<!-- Uzaktan Yükleme (Cihaz Kodu ile Eşleştir) Modal -->
+<div class="mb" id="remoteM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="remoteM">↩ Geri</button>
+    <div class="mt">📡 Uzaktan Yükleme</div>
+  </div>
+  <div class="code-badge">
+    <div class="bs">Bu Cihazın Eşleştirme Kodu</div>
+    <div class="code-num" id="myDeviceCode">NEX-000000</div>
+    <div style="display:flex;gap:6px;justify-content:center;margin-top:6px">
+      <button class="btn sm" id="bCopyDevCode">📋 Kodu Kopyala</button>
+      <button class="btn sm" id="bNewDevCode">🔄 Yeni Kod</button>
+    </div>
+  </div>
+  <div class="lbl">Eşleştirilecek Cihaz Kodu</div>
+  <div style="display:flex;gap:6px;margin-bottom:8px">
+    <input class="in" id="pairTargetCode" placeholder="NEX-123456" style="margin:0;flex:1">
+    <button class="btn" id="bPairDevice" style="background:var(--acc);border-color:var(--acc2)">🔗 Eşleştir</button>
+  </div>
+  <div class="lbl">Uzaktan Gönderilecek / Yüklenecek Liste URL'si</div>
+  <input class="in" id="remTitle" placeholder="Liste adı (örn: Uzak Liste)">
+  <input class="in" id="remUrl" placeholder="https://.../playlist.m3u veya .../list.json">
+  <button class="btn pri" id="bRemoteFetch">⬇ Eşleşen Cihaza Gönder ve Yükle</button>
+  <div class="bs" id="remStatus">Cihaz kodunu eşleştirip uzak listeyi yükleyebilirsiniz.</div>
+  <button class="btn" data-close-modal="remoteM" style="width:100%;margin-top:10px">Kapat</button>
+</div></div>
+
+<!-- Oynatıcı Motor Seçimi Modal -->
+<div class="mb" id="engineM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="engineM">↩ Geri</button>
+    <div class="mt">🎞 Oynatıcı Motor Seçimi</div>
+  </div>
+  <button class="opt" data-engine="auto" id="engAuto">⚡ Otomatik (HLS.js + Native)</button>
+  <button class="opt" data-engine="hls" id="engHls">📡 HLS.js Zorla (.m3u8)</button>
+  <button class="opt" data-engine="native" id="engNative">🎬 Native HTML5 Video Motoru</button>
+  <button class="btn" data-close-modal="engineM" style="width:100%;margin-top:8px">Kapat</button>
+</div></div>
+
+<!-- Ayarları Kitleme Modal -->
+<div class="mb" id="lockM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="lockM">↩ Geri</button>
+    <div class="mt">🔒 Ayarları Kitleme</div>
+  </div>
+  <div class="bs" id="lockStateTxt" style="margin-bottom:8px">Durum: Kilit Kapalı</div>
+  <div class="lbl">4 Haneli PIN Kodu</div>
+  <input class="in" id="lockPinInput" type="password" maxlength="8" inputmode="numeric" placeholder="Örn: 1234">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <button class="btn" id="bLockSet" style="background:var(--acc);border-color:var(--acc2)">🔒 Kilitle / PIN Kaydet</button>
+    <button class="btn del" id="bLockUnlock">🔓 Kilidi Aç</button>
+  </div>
+  <button class="btn" data-close-modal="lockM" style="width:100%;margin-top:10px">Kapat</button>
+</div></div>
+
+<!-- Son İzlenenler Modal -->
+<div class="mb" id="recentM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" data-close-modal="recentM">↩ Geri</button>
+    <div class="mt">🕒 Son İzlenenler</div>
+  </div>
+  <div id="recentList"></div>
+  <button class="btn del" id="bClearRecent" style="width:100%;margin-top:8px">🗑 Geçmişi Temizle</button>
+  <button class="btn" data-close-modal="recentM" style="width:100%;margin-top:6px">Kapat</button>
+</div></div>
+
+<!-- QR Kod (TV / Telefon Yükleme) Modal -->
+<div class="mb" id="qrM"><div class="modal">
+  <div class="m-head">
+    <button class="m-back" id="bQrBack">↩ Geri</button>
+    <div class="mt">📷 QR Kod • TV / Telefon</div>
+  </div>
+  <div class="lbl">📺 TV / Telefon Yükleme QR Kodu</div>
+  <div class="qr-box">
+    <img id="qrGenImg" alt="TV/Telefon QR">
+    <div class="bs" id="qrGenInfo" style="margin-top:4px">Aktif liste veya cihaz eşleştirme QR'ı</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <button class="btn" id="bQrGenActive" style="background:var(--acc);border-color:var(--acc2)">📲 Aktif Liste QR Üret</button>
+    <button class="btn" id="bQrGenDevice">📺 Cihaz Kodu QR Üret</button>
+  </div>
+
+  <div class="lbl">📷 Kameradan QR Okut (TV / Telefon)</div>
+  <div class="qr-box">
+    <video id="qrVideo" playsinline muted></video>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+    <button class="btn" id="bQrCamStart" style="background:var(--acc);border-color:var(--acc2)">📷 Kamerayı Başlat</button>
+    <button class="btn" id="bQrCamStop">⏹ Kamerayı Durdur</button>
+  </div>
+  <div class="lbl">QR İçeriği / Link / JSON Yapıştır</div>
+  <input class="in" id="qrManualInput" placeholder="http://... veya JSON/M3U içeriği">
+  <button class="btn pri" id="bQrApply">✅ QR Verisini Yükle</button>
+  <button class="btn" id="cQrM" style="width:100%;margin-top:4px">Kapat</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var PAGE = 60;
+var STORAGE_KEY = "NEX_IPTV_SAVED_LISTS_V1";
+var FAV_KEY = "NEX_IPTV_FAVS_V1";
+var PREF_KEY = "NEX_IPTV_PREFS_V2";
+var RECENT_KEY = "NEX_IPTV_RECENT_V1";
+var LOCK_KEY = "NEX_IPTV_LOCK_V1";
+var DEVICE_KEY = "NEX_IPTV_DEVICE_V1";
+var SUB_KEY = "NEX_IPTV_SUB_INFO_V1";
+var BRAND_TITLE = "RTL 66 Player";
+
+var BG_COLORS_30 = [
+  "#121212", "#0b0f19", "#141824", "#18181b", "#1c1917", "#1f1618",
+  "#131c1a", "#0f1e2e", "#191528", "#23192d", "#26171d", "#1b241c",
+  "#242118", "#0d1b1e", "#1e1b2e", "#2b1926", "#18222f", "#241d1a",
+  "#14211b", "#211824", "#090d16", "#27272a", "#1e293b", "#292524",
+  "#172554", "#3b0764", "#450a0a", "#052e16", "#451a03", "#111827"
+];
+
+var CLOCK_SIZES = { small: "11px", medium: "13px", large: "17px" };
+
+var I18N = {
+  tr: {
+    ready: "Hazır", noCh: "Kanal Seçilmedi", defGroup: "GENEL",
+    prev: "ÖNCE", now: "ŞİMDİ", next: "SONRA",
+    prevDef: "Önceki Program", nowDef: "Canlı Yayın", nextDef: "Sıradaki Program",
+    back: "↩ Geri", rec: "Kaydet", fav: "Favori", epg: "EPG", full: "Tam Ekran", cinema: "Sinema",
+    cats: "Kategoriler", lists: "Giriş Listesi", live: "Canlı TV", vod: "Filmler", series: "Diziler", radio: "Radyo",
+    modeBtn: "☰ Mod ▾", optsBtn: "⚙ Seçenek ▾", settingsBtn: "⚙ Ayarlar",
+    searchPh: "Kanal ara...", emptyList: 'İçerik bulunamadı. "Giriş Listesi" butonundan M3U veya Xtream yükleyin.',
+    moreBtn: "Daha fazla göster", close: "Kapat", all: "Tümü",
+    hideAllOn: "🚫 Tüm Kategorileri Gizle: Açık", hideAllOff: "🚫 Tüm Kategorileri Gizle: Kapalı",
+    hideBtn: "Gizle", showBtn: "Göster", noCats: "Henüz kategori bulunamadı.",
+    autoOn: "▶ Seçildiğinde Otomatik Oynat: Açık", autoOff: "▶ Seçildiğinde Otomatik Oynat: Kapalı",
+    compOn: "▤ Kompakt Satır Modu: Açık", compOff: "▤ Kompakt Satır Modu: Kapalı",
+    clearFavs: "★ Tüm Favorileri Temizle", resetAll: "🗑 Kayıtlı Listeleri ve Ayarları Sıfırla",
+    setTitle: "RTL 66 Player Ayarları", langLbl: "🌐 Dil / Language", bgLbl: "🎨 Arka Plan Rengi (30 Renk)",
+    catHideLbl: "🙈 Kategori Gizleme", catHideSingleLbl: "Tek Tek Kategori Gizle / Göster",
+    defTypeLbl: "Varsayılan İçerik Türü", playViewLbl: "Oynatma ve Görünüm", dataMgmtLbl: "Veri Yönetimi",
+    savedListsLbl: "📌 Kayıtlı Listeler", noSaved: "Henüz kayıtlı liste yok.",
+    addM3ULbl: "1. M3U veya Xtream Linki Ekle", addXtreamLbl: "2. Xtream Girişi Ekle",
+    loadBtn: "Yükle", delBtn: "Sil", loadedSuffix: "içerik yüklendi",
+    downloading: "⬇ İniyor...",
+    modeNormal: "📋 Standart Liste Görünümü", modeCompact: "▤ Kompakt Liste Görünümü",
+    modeGrid: "⊞ Izgara Görünümü (2 Sütun)",
+    modeFavs: "★ Sadece Favori Kanallar", modeAll: "🌐 Tüm İçeriklere Dön",
+    optCopy: "🔗 Aktif Yayın Linkini Kopyala", optDiag: "🩺 Yayın Tanılama Ekranını Aç/Kapat",
+    optCinema: "🎬 Sinema Modunu Aç/Kapat", optClear: "🔄 Filtre ve Aramayı Temizle",
+    copied: "Kopyalandı", favAdded: "Favorilere eklendi", favRemoved: "Favorilerden çıkarıldı",
+    favsCleared: "Favoriler temizlendi", resetDone: "Tüm kayıtlar sıfırlandı",
+    cinemaOn: "Sinema modu açık", cinemaOff: "Sinema modu kapalı", filterCleared: "Filtreler temizlendi",
+    bgChanged: "Arka plan rengi güncellendi", langChanged: "Dil güncellendi: Türkçe"
+  },
+  de: {
+    ready: "Bereit", noCh: "Kein Sender gewählt", defGroup: "ALLGEMEIN",
+    prev: "VORHER", now: "JETZT", next: "DANACH",
+    prevDef: "Vorherige Sendung", nowDef: "Live-Sendung", nextDef: "Nächste Sendung",
+    back: "↩ Zurück", rec: "Aufn.", fav: "Favorit", epg: "EPG", full: "Vollbild", cinema: "Kino",
+    cats: "Kategorien", lists: "Listen", live: "Live-TV", vod: "Filme", series: "Serien", radio: "Radio",
+    modeBtn: "☰ Modus ▾", optsBtn: "⚙ Optionen ▾", settingsBtn: "⚙ Einstellungen",
+    searchPh: "Sender suchen...", emptyList: 'Keine Inhalte gefunden. Lade M3U oder Xtream über "Listen".',
+    moreBtn: "Mehr anzeigen", close: "Schließen", all: "Alle",
+    hideAllOn: "🚫 Alle Kategorien ausblenden: An", hideAllOff: "🚫 Alle Kategorien ausblenden: Aus",
+    hideBtn: "Ausbl.", showBtn: "Anz.", noCats: "Keine Kategorien verfügbar.",
+    autoOn: "▶ Auto-Wiedergabe bei Auswahl: An", autoOff: "▶ Auto-Wiedergabe bei Auswahl: Aus",
+    compOn: "▤ Kompakte Listenansicht: An", compOff: "▤ Kompakte Listenansicht: Aus",
+    clearFavs: "★ Alle Favoriten löschen", resetAll: "🗑 Listen & Einstellungen zurücksetzen",
+    setTitle: "RTL 66 Player Einstellungen", langLbl: "🌐 Sprache / Dil", bgLbl: "🎨 Hintergrundfarbe (30 Farben)",
+    catHideLbl: "🙈 Kategorien ausblenden", catHideSingleLbl: "Einzelne Kategorien ausblenden / anzeigen",
+    defTypeLbl: "Standard-Inhaltstyp", playViewLbl: "Wiedergabe & Ansicht", dataMgmtLbl: "Datenverwaltung",
+    savedListsLbl: "📌 Gespeicherte Listen", noSaved: "Noch keine gespeicherten Listen.",
+    addM3ULbl: "1. M3U- oder Xtream-Link hinzufügen", addXtreamLbl: "2. Xtream-Login hinzufügen",
+    loadBtn: "Laden", delBtn: "Lösch.", loadedSuffix: "Einträge geladen",
+    downloading: "⬇ Wird geladen...",
+    modeNormal: "📋 Standard-Listenansicht", modeCompact: "▤ Kompakte Listenansicht",
+    modeGrid: "⊞ Rasteransicht (2 Spalten)",
+    modeFavs: "★ Nur Favoriten", modeAll: "🌐 Alle Inhalte anzeigen",
+    optCopy: "🔗 Aktiven Stream-Link kopieren", optDiag: "🩺 Diagnose-Ansicht umschalten",
+    optCinema: "🎬 Kinomodus umschalten", optClear: "🔄 Filter & Suche zurücksetzen",
+    copied: "Kopiert", favAdded: "Zu Favoriten hinzugefügt", favRemoved: "Aus Favoriten entfernt",
+    favsCleared: "Favoriten gelöscht", resetDone: "Alles zurückgesetzt",
+    cinemaOn: "Kinomodus an", cinemaOff: "Kinomodus aus", filterCleared: "Filter zurückgesetzt",
+    bgChanged: "Hintergrundfarbe aktualisiert", langChanged: "Sprache geändert: Deutsch"
+  },
+  fr: {
+    ready: "Prêt", noCh: "Aucune chaîne sélectionnée", defGroup: "GÉNÉRAL",
+    prev: "AVANT", now: "MAINTENANT", next: "ENSUITE",
+    prevDef: "Programme précédent", nowDef: "Direct", nextDef: "Programme suivant",
+    back: "↩ Retour", rec: "Enreg.", fav: "Favori", epg: "EPG", full: "Plein écran", cinema: "Cinéma",
+    cats: "Catégories", lists: "Mes listes", live: "TV Direct", vod: "Films", series: "Séries", radio: "Radio",
+    modeBtn: "☰ Mode ▾", optsBtn: "⚙ Options ▾", settingsBtn: "⚙ Paramètres",
+    searchPh: "Rechercher...", emptyList: 'Aucun contenu trouvé. Chargez M3U ou Xtream via "Mes listes".',
+    moreBtn: "Afficher plus", close: "Fermer", all: "Tout",
+    hideAllOn: "🚫 Masquer toutes les catégories : Activé", hideAllOff: "🚫 Masquer toutes les catégories : Désactivé",
+    hideBtn: "Masquer", showBtn: "Afficher", noCats: "Aucune catégorie disponible.",
+    autoOn: "▶ Lecture auto à la sélection : Activé", autoOff: "▶ Lecture auto à la sélection : Désactivé",
+    compOn: "▤ Vue liste compacte : Activé", compOff: "▤ Vue liste compacte : Désactivé",
+    clearFavs: "★ Effacer tous les favoris", resetAll: "🗑 Réinitialiser listes et paramètres",
+    setTitle: "Paramètres RTL 66 Player", langLbl: "🌐 Langue / Dil", bgLbl: "🎨 Couleur d'arrière-plan (30 Couleurs)",
+    catHideLbl: "🙈 Masquer des catégories", catHideSingleLbl: "Masquer / Afficher catégorie par catégorie",
+    defTypeLbl: "Type de contenu par défaut", playViewLbl: "Lecture & Affichage", dataMgmtLbl: "Gestion des données",
+    savedListsLbl: "📌 Listes enregistrées", noSaved: "Aucune liste enregistrée.",
+    addM3ULbl: "1. Ajouter un lien M3U ou Xtream", addXtreamLbl: "2. Ajouter un accès Xtream",
+    loadBtn: "Charger", delBtn: "Suppr.", loadedSuffix: "éléments chargés",
+    downloading: "⬇ Téléchargement...",
+    modeNormal: "📋 Vue liste standard", modeCompact: "▤ Vue liste compacte",
+    modeGrid: "⊞ Vue grille (2 Colonnes)",
+    modeFavs: "★ Favoris uniquement", modeAll: "🌐 Tout afficher",
+    optCopy: "🔗 Copier le lien du flux", optDiag: "🩺 Afficher/Masquer diagnostic",
+    optCinema: "🎬 Mode cinéma ON/OFF", optClear: "🔄 Effacer filtres et recherche",
+    copied: "Copié", favAdded: "Ajouté aux favoris", favRemoved: "Retiré des favoris",
+    favsCleared: "Favoris effacés", resetDone: "Tout a été réinitialisé",
+    cinemaOn: "Mode cinéma activé", cinemaOff: "Mode cinéma désactivé", filterCleared: "Filtres effacés",
+    bgChanged: "Couleur d'arrière-plan mise à jour", langChanged: "Langue changée : Français"
+  },
+  nl: {
+    ready: "Gereed", noCh: "Geen zender gekozen", defGroup: "ALGEMEEN",
+    prev: "VORIGE", now: "NU", next: "HIERNA",
+    prevDef: "Vorig programma", nowDef: "Live Uitzending", nextDef: "Volgend programma",
+    back: "↩ Terug", rec: "Opnemen", fav: "Favoriet", epg: "EPG", full: "Volledig", cinema: "Bioscoop",
+    cats: "Categorieën", lists: "Mijn lijsten", live: "Live TV", vod: "Films", series: "Series", radio: "Radio",
+    modeBtn: "☰ Modus ▾", optsBtn: "⚙ Opties ▾", settingsBtn: "⚙ Instellingen",
+    searchPh: "Zoek zender...", emptyList: 'Geen items gevonden. Laad M3U of Xtream via "Mijn lijsten".',
+    moreBtn: "Meer tonen", close: "Sluiten", all: "Alles",
+    hideAllOn: "🚫 Alle categorieën verbergen: Aan", hideAllOff: "🚫 Alle categorieën verbergen: Uit",
+    hideBtn: "Verberg", showBtn: "Toon", noCats: "Geen categorieën gevonden.",
+    autoOn: "▶ Automatisch afspelen bij keuze: Aan", autoOff: "▶ Automatisch afspelen bij keuze: Uit",
+    compOn: "▤ Compacte lijstweergave: Aan", compOff: "▤ Compacte lijstweergave: Uit",
+    clearFavs: "★ Alle favorieten wissen", resetAll: "🗑 Lijsten en instellingen resetten",
+    setTitle: "RTL 66 Player Instellingen", langLbl: "🌐 Taal / Dil", bgLbl: "🎨 Achtergrondkleur (30 Kleuren)",
+    catHideLbl: "🙈 Categorieën verbergen", catHideSingleLbl: "Per categorie verbergen / tonen",
+    defTypeLbl: "Standaard inhoudstype", playViewLbl: "Weergave & Speler", dataMgmtLbl: "Gegevensbeheer",
+    savedListsLbl: "📌 Opgeslagen lijsten", noSaved: "Nog geen opgeslagen lijsten.",
+    addM3ULbl: "1. M3U- of Xtream-link toevoegen", addXtreamLbl: "2. Xtream-login toevoegen",
+    loadBtn: "Laden", delBtn: "Wis", loadedSuffix: "items geladen",
+    downloading: "⬇ Bezig met laden...",
+    modeNormal: "📋 Standaard lijstweergave", modeCompact: "▤ Compacte lijstweergave",
+    modeGrid: "⊞ Rasterweergave (2 Kolommen)",
+    modeFavs: "★ Alleen favorieten", modeAll: "🌐 Alles tonen",
+    optCopy: "🔗 Actieve streamlink kopiëren", optDiag: "🩺 Diagnosevenster aan/uit",
+    optCinema: "🎬 Bioscoopmodus aan/uit", optClear: "🔄 Filters en zoeken wissen",
+    copied: "Gekopieerd", favAdded: "Toegevoegd aan favorieten", favRemoved: "Verwijderd uit favorieten",
+    favsCleared: "Favorieten gewist", resetDone: "Alles gereset",
+    cinemaOn: "Bioscoopmodus aan", cinemaOff: "Bioscoopmodus uit", filterCleared: "Filters gewist",
+    bgChanged: "Achtergrondkleur bijgewerkt", langChanged: "Taal gewijzigd: Nederlands"
+  }
+};
+
+var channels = [];
+var savedLists = [];
+var recentItems = [];
+var favs = {};
+var prefs = {
+  defaultType: "ALL",
+  autoPlay: true,
+  compact: false,
+  gridMode: false,
+  engine: "auto",
+  lang: "tr",
+  bgColor: "#121212",
+  clockColor: "#f1f5f9",
+  clockSize: "medium",
+  hideAllCats: false,
+  hiddenCats: {}
+};
+var lockCfg = { enabled: false, pin: "" };
+var unlockedSession = false;
+var deviceCfg = { myCode: "", pairedCode: "" };
+var subInfo = {
+  status: "",
+  startDate: "",
+  endDate: "",
+  maxConnections: "",
+  activeConnections: ""
+};
+
+var cat = "ALL";
+var typeFilter = "ALL";
+var onlyFavs = false;
+var shown = PAGE;
+var hls = null;
+var multiSlots = [
+  { name: "Kanal 1", url: "", hls: null },
+  { name: "Kanal 2", url: "", hls: null },
+  { name: "Kanal 3", url: "", hls: null },
+  { name: "Kanal 4", url: "", hls: null }
+];
+var curUrl = "";
+var curId = "";
+var lastListTitle = "";
+var xtreamCfg = null;
+var mediaRec = null;
+var recChunks = [];
+var isRecording = false;
+var epgCache = {};
+var epgTimer = null;
+var playSeq = 0;
+
+var qrStream = null;
+var qrRafId = null;
+var qrDetector = null;
+
+function $(id){ return document.getElementById(id); }
+function t(key){
+  var pack = I18N[prefs.lang] || I18N.tr;
+  return pack[key] !== undefined ? pack[key] : (I18N.tr[key] || key);
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function toast(m, sticky, durationMs){
+  var el = $("toast");
+  el.textContent = m;
+  el.style.display = "block";
+  clearTimeout(window._tt);
+  if(!sticky){
+    window._tt = setTimeout(function(){ el.style.display = "none"; }, durationMs || 1800);
+  }
+}
+function hideToast(){
+  clearTimeout(window._tt);
+  $("toast").style.display = "none";
+}
+function setDownloadPercent(pct, customLabel){
+  var p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  var base = customLabel || t("downloading").replace(/\.+$/, "");
+  if(p >= 100){
+    toast(base + " %100", false, 1300);
+  } else {
+    toast(base + " %" + p, true);
+  }
+}
+function openM(id){ $(id).classList.add("open"); }
+function closeM(id){ $(id).classList.remove("open"); }
+
+/* Üyelik Tarihi, Kaç Kişilik ve Online Olanlar */
+function saveSubInfo(){
+  try { localStorage.setItem(SUB_KEY, JSON.stringify(subInfo)); } catch(e){}
+}
+
+function loadSubInfo(){
+  try {
+    var raw = JSON.parse(localStorage.getItem(SUB_KEY) || "{}");
+    if(raw && typeof raw === "object"){
+      subInfo.status = raw.status || "";
+      subInfo.startDate = raw.startDate || "";
+      subInfo.endDate = raw.endDate || "";
+      subInfo.maxConnections = raw.maxConnections != null ? String(raw.maxConnections) : "";
+      subInfo.activeConnections = raw.activeConnections != null ? String(raw.activeConnections) : "";
+    }
+  } catch(e){}
+}
+
+function formatDateDisplay(val){
+  if(!val) return "--.--.----";
+  if(/^\d+$/.test(String(val).trim())){
+    var n = Number(String(val).trim());
+    var d = new Date(n > 9999999999 ? n : n * 1000);
+    if(!isNaN(d.getTime())) return d.toLocaleDateString("tr-TR");
+  }
+  var parsed = new Date(String(val).replace(" ", "T"));
+  if(!isNaN(parsed.getTime())) return parsed.toLocaleDateString("tr-TR");
+  return String(val);
+}
+
+function toInputDateValue(val){
+  if(!val) return "";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(val).trim())) return String(val).trim();
+  if(/^\d+$/.test(String(val).trim())){
+    var n = Number(String(val).trim());
+    var d = new Date(n > 9999999999 ? n : n * 1000);
+    if(!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  }
+  var p = new Date(String(val).replace(" ", "T"));
+  if(!isNaN(p.getTime())) return p.toISOString().slice(0, 10);
+  return "";
+}
+
+function computeRemainingDaysText(endVal){
+  if(!endVal) return "--";
+  var endMs = NaN;
+  if(/^\d+$/.test(String(endVal).trim())){
+    var n = Number(String(endVal).trim());
+    endMs = n > 9999999999 ? n : n * 1000;
+  } else {
+    var d = new Date(String(endVal).replace(" ", "T"));
+    if(!isNaN(d.getTime())) endMs = d.getTime();
+  }
+  if(isNaN(endMs)) return "--";
+  var diffDays = Math.ceil((endMs - Date.now()) / 86400000);
+  if(diffDays < 0) return "Süresi Doldu (" + Math.abs(diffDays) + " gün önce)";
+  if(diffDays === 0) return "Bugün Bitiyor";
+  return diffDays + " Gün Kaldı";
+}
+
+function renderSubModalUI(){
+  var stEl = $("subStatusVal");
+  var stTxt = subInfo.status || (subInfo.endDate ? "Aktif" : "Bilinmiyor");
+  stEl.textContent = stTxt;
+  stEl.className = "sub-v " + (/active|aktif/i.test(stTxt) ? "ok" : (/exp|dol|ban|pasif/i.test(stTxt) ? "bad" : "warn"));
+
+  $("subStartVal").textContent = formatDateDisplay(subInfo.startDate);
+
+  var endEl = $("subEndVal");
+  endEl.textContent = subInfo.endDate === "unlimited" ? "Sınırsız" : formatDateDisplay(subInfo.endDate);
+  var remText = subInfo.endDate === "unlimited" ? "Sınırsız" : computeRemainingDaysText(subInfo.endDate);
+  var remEl = $("subRemainVal");
+  remEl.textContent = remText;
+  remEl.className = "sub-v " + (remText.indexOf("Doldu") > -1 ? "bad" : "ok");
+
+  var maxVal = subInfo.maxConnections !== "" ? subInfo.maxConnections : "--";
+  var actVal = subInfo.activeConnections !== "" ? subInfo.activeConnections : "--";
+  $("subMaxConnVal").textContent = maxVal !== "--" ? (maxVal + " Kişilik") : "--";
+
+  var actEl = $("subActiveConnVal");
+  if(actVal !== "--"){
+    actEl.textContent = actVal + " Online" + (maxVal !== "--" ? (" / " + maxVal) : "");
+    var actNum = Number(actVal);
+    var maxNum = Number(maxVal);
+    actEl.className = "sub-v " + (!isNaN(maxNum) && maxNum > 0 && actNum >= maxNum ? "warn" : "ok");
+  } else {
+    actEl.textContent = "--";
+    actEl.className = "sub-v";
+  }
+
+  $("subStartInput").value = toInputDateValue(subInfo.startDate);
+  $("subEndInput").value = subInfo.endDate === "unlimited" ? "" : toInputDateValue(subInfo.endDate);
+  $("subMaxInput").value = subInfo.maxConnections || "";
+  $("subActiveInput").value = subInfo.activeConnections || "";
+}
+
+async function fetchXtreamAccountInfo(x, silent){
+  if(!x || !x.host || !x.user || !x.pass) return false;
+  try {
+    var base = x.host.replace(/\/+$/, "");
+    var authUrl = base + "/player_api.php?username=" + encodeURIComponent(x.user) + "&password=" + encodeURIComponent(x.pass);
+    var r = await fetchSmart(authUrl, 6000);
+    var data = parseJsonSafe(await r.text());
+    var u = data && data.user_info ? data.user_info : null;
+    if(!u) return false;
+    subInfo.status = u.status || (u.auth === 1 || u.auth === "1" ? "Active" : "Bilinmiyor");
+    if(u.created_at) subInfo.startDate = String(u.created_at);
+    if(u.exp_date){
+      subInfo.endDate = String(u.exp_date);
+    } else {
+      subInfo.endDate = "unlimited";
+    }
+    if(u.max_connections != null) subInfo.maxConnections = String(u.max_connections);
+    if(u.active_cons != null) subInfo.activeConnections = String(u.active_cons);
+    saveSubInfo();
+    renderSubModalUI();
+    if(!silent) toast("Üyelik bilgileri güncellendi");
+    return true;
+  } catch(e){
+    if(!silent) toast("Üyelik bilgisi alınamadı: " + e.message);
+    return false;
+  }
+}
+
+/* Cihaz Kodu Eşleştirme */
+function generateDeviceCode(){
+  var num = Math.floor(100000 + Math.random() * 900000);
+  return "NEX-" + num;
+}
+function loadDeviceCfg(){
+  try {
+    var raw = JSON.parse(localStorage.getItem(DEVICE_KEY) || "{}");
+    if(raw && typeof raw === "object"){
+      deviceCfg.myCode = raw.myCode || "";
+      deviceCfg.pairedCode = raw.pairedCode || "";
+    }
+  } catch(e){}
+  if(!deviceCfg.myCode){
+    deviceCfg.myCode = generateDeviceCode();
+    saveDeviceCfg();
+  }
+}
+function saveDeviceCfg(){
+  try { localStorage.setItem(DEVICE_KEY, JSON.stringify(deviceCfg)); } catch(e){}
+}
+function syncDeviceModalUI(){
+  $("myDeviceCode").textContent = deviceCfg.myCode || "NEX-000000";
+  $("pairTargetCode").value = deviceCfg.pairedCode || "";
+  $("remStatus").textContent = deviceCfg.pairedCode
+    ? ("Eşleşen cihaz: " + deviceCfg.pairedCode)
+    : "Cihaz kodunu eşleştirip uzak listeyi yükleyebilirsiniz.";
+}
+
+/* Saat Rengi & Boyutu */
+function applyClockStyle(){
+  var col = prefs.clockColor || "#f1f5f9";
+  var szKey = CLOCK_SIZES[prefs.clockSize] ? prefs.clockSize : "medium";
+  document.documentElement.style.setProperty("--clock-color", col);
+  document.documentElement.style.setProperty("--clock-size", CLOCK_SIZES[szKey]);
+  if($("clockColorPicker")) $("clockColorPicker").value = /^#[0-9a-fA-F]{6}$/.test(col) ? col : "#f1f5f9";
+  if($("clkSzSmall")) $("clkSzSmall").classList.toggle("on", szKey === "small");
+  if($("clkSzMedium")) $("clkSzMedium").classList.toggle("on", szKey === "medium");
+  if($("clkSzLarge")) $("clkSzLarge").classList.toggle("on", szKey === "large");
+}
+
+function applyListClasses(){
+  var el = $("list");
+  el.classList.toggle("compact", !!prefs.compact && !prefs.gridMode);
+  el.classList.toggle("grid", !!prefs.gridMode);
+}
+
+function isLockedNow(){
+  return !!(lockCfg && lockCfg.enabled && lockCfg.pin && !unlockedSession);
+}
+
+function verifyPinPrompt(){
+  if(!isLockedNow()) return true;
+  var entered = window.prompt("🔒 Ayarlar kilitli. PIN kodunu girin:");
+  if(entered === null) return false;
+  if(String(entered).trim() === String(lockCfg.pin).trim()){
+    unlockedSession = true;
+    toast("🔓 Kilit açıldı");
+    return true;
+  }
+  toast("❌ Hatalı PIN");
+  return false;
+}
+
+function saveLockCfg(){
+  try { localStorage.setItem(LOCK_KEY, JSON.stringify(lockCfg)); } catch(e){}
+}
+
+function loadLockCfg(){
+  try {
+    var raw = JSON.parse(localStorage.getItem(LOCK_KEY) || "{}");
+    if(raw && typeof raw === "object"){
+      lockCfg.enabled = !!raw.enabled;
+      lockCfg.pin = String(raw.pin || "");
+    }
+  } catch(e){}
+}
+
+function saveRecent(){
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentItems.slice(0, 30))); } catch(e){}
+}
+
+function loadRecent(){
+  try {
+    var arr = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    recentItems = Array.isArray(arr) ? arr : [];
+  } catch(e){ recentItems = []; }
+}
+
+function pushRecent(item){
+  if(!item || !item.name) return;
+  var filtered = [];
+  for(var i=0; i<recentItems.length; i++){
+    var r = recentItems[i];
+    if((item.id && r.id === item.id) || (item.url && r.url === item.url && r.name === item.name)) continue;
+    filtered.push(r);
+  }
+  filtered.unshift({
+    id: item.id || "",
+    name: item.name,
+    group: item.group || t("defGroup"),
+    url: item.url || "",
+    type: item.type || "LIVE",
+    ts: Date.now()
+  });
+  recentItems = filtered.slice(0, 30);
+  saveRecent();
+}
+
+function renderRecentModal(){
+  var box = $("recentList");
+  if(!recentItems.length){
+    box.innerHTML = '<div class="bs" style="margin-bottom:8px">Henüz izlenen yayın kaydı yok.</div>';
+    return;
+  }
+  var html = "";
+  for(var i=0; i<recentItems.length; i++){
+    var r = recentItems[i];
+    var tm = new Date(r.ts || Date.now()).toTimeString().slice(0,5);
+    html += '<div class="saved-item">' +
+      '<div class="saved-info">' +
+        '<div class="saved-title">' + esc(r.name) + '</div>' +
+        '<div class="saved-sub">' + esc((r.group || "") + " • " + tm) + '</div>' +
+      '</div>' +
+      '<div class="saved-act">' +
+        '<button class="btn sm" style="background:var(--acc);border-color:var(--acc2)" data-rec-play="' + i + '">▶ Aç</button>' +
+      '</div>' +
+    '</div>';
+  }
+  box.innerHTML = html;
+  var btns = box.querySelectorAll("[data-rec-play]");
+  for(var j=0; j<btns.length; j++){
+    btns[j].onclick = function(){
+      var idx = Number(this.getAttribute("data-rec-play"));
+      var rec = recentItems[idx];
+      if(!rec) return;
+      closeM("recentM");
+      closeM("setM");
+      if(rec.id){
+        var found = null;
+        for(var c=0; c<channels.length; c++){
+          if(channels[c].id === rec.id){ found = channels[c]; break; }
+        }
+        if(found){ playCh(found.id); return; }
+      }
+      if(rec.url){
+        $("curName").textContent = rec.name;
+        $("curCat").textContent = "📁 " + (rec.group || t("defGroup"));
+        playUrl(rec.url, ++playSeq);
+      }
+    };
+  }
+}
+
+function isTrPriority(label){
+  var s = String(label || "").trim().toUpperCase();
+  if(!s) return false;
+  if(/^TR\b|^TR\s*[-:|/]|^TR_|\[TR\]|\(TR\)|\bTURK\b|\bTÜRK\b|\bTURKEY\b|\bTÜRKIYE\b|\bTURKIYE\b/.test(s)) return true;
+  return false;
+}
+
+function compareTrFirst(a, b){
+  var aTr = isTrPriority(a) ? 0 : 1;
+  var bTr = isTrPriority(b) ? 0 : 1;
+  if(aTr !== bTr) return aTr - bTr;
+  return String(a).localeCompare(String(b), prefs.lang || "tr");
+}
+
+setInterval(function(){
+  $("clock").textContent = new Date().toTimeString().slice(0,8);
+  updateEpgProgressBar();
+}, 1000);
+
+function applyBgColor(hex){
+  var chosen = hex || "#121212";
+  prefs.bgColor = chosen;
+  document.documentElement.style.setProperty("--bg", chosen);
+  document.body.style.backgroundColor = chosen;
+  var swatches = $("bgColorGrid").querySelectorAll(".swatch");
+  for(var i=0; i<swatches.length; i++){
+    swatches[i].classList.toggle("on", swatches[i].getAttribute("data-color").toLowerCase() === chosen.toLowerCase());
+  }
+}
+
+function renderBgSwatches(){
+  var grid = $("bgColorGrid");
+  var html = "";
+  for(var i=0; i<BG_COLORS_30.length; i++){
+    var c = BG_COLORS_30[i];
+    var active = c.toLowerCase() === (prefs.bgColor || "#121212").toLowerCase();
+    html += '<button class="swatch ' + (active ? "on" : "") + '" data-color="' + c + '" style="background:' + c + '" title="' + c + '"></button>';
+  }
+  grid.innerHTML = html;
+  var btns = grid.querySelectorAll(".swatch");
+  for(var j=0; j<btns.length; j++){
+    btns[j].onclick = function(){
+      applyBgColor(this.getAttribute("data-color"));
+      savePrefs();
+      toast(t("bgChanged") + " (" + prefs.bgColor + ")");
+    };
+  }
+}
+
+function isCategoryHidden(groupName){
+  if(prefs.hideAllCats) return true;
+  var g = groupName || t("defGroup");
+  return !!(prefs.hiddenCats && prefs.hiddenCats[g]);
+}
+
+function renderCategoryHideList(){
+  var box = $("catHideList");
+  var groups = [];
+  var seen = {};
+  for(var i=0; i<channels.length; i++){
+    var g = channels[i].group || t("defGroup");
+    if(!seen[g]){ seen[g] = true; groups.push(g); }
+  }
+  for(var k in prefs.hiddenCats){
+    if(Object.prototype.hasOwnProperty.call(prefs.hiddenCats, k) && prefs.hiddenCats[k] && !seen[k]){
+      seen[k] = true;
+      groups.push(k);
+    }
+  }
+  groups.sort(compareTrFirst);
+  if(!groups.length){
+    box.innerHTML = '<div class="bs" style="margin-bottom:8px">' + esc(t("noCats")) + '</div>';
+    return;
+  }
+  var html = "";
+  for(var j=0; j<groups.length; j++){
+    var grp = groups[j];
+    var isH = !!(prefs.hiddenCats && prefs.hiddenCats[grp]);
+    html += '<div class="cat-hide-item">' +
+      '<div class="cat-hide-name ' + (isH ? "hidden-cat" : "") + '">' + esc(grp) + '</div>' +
+      '<button class="btn sm ' + (isH ? "" : "del") + '" data-toggle-cat="' + esc(grp) + '">' +
+        esc(isH ? t("showBtn") : t("hideBtn")) +
+      '</button>' +
+    '</div>';
+  }
+  box.innerHTML = html;
+  var tBtns = box.querySelectorAll("[data-toggle-cat]");
+  for(var m=0; m<tBtns.length; m++){
+    tBtns[m].onclick = function(){
+      var targetCat = this.getAttribute("data-toggle-cat");
+      if(!prefs.hiddenCats) prefs.hiddenCats = {};
+      prefs.hiddenCats[targetCat] = !prefs.hiddenCats[targetCat];
+      if(!prefs.hiddenCats[targetCat]) delete prefs.hiddenCats[targetCat];
+      if(cat === targetCat && prefs.hiddenCats[targetCat]) cat = "ALL";
+      savePrefs();
+      renderCategoryHideList();
+      render();
+    };
+  }
+}
+
+function applyLanguageUI(){
+  document.documentElement.lang = prefs.lang || "tr";
+  $("listName").textContent = BRAND_TITLE;
+  if(!channels.length){
+    $("listSub").textContent = t("ready");
+  } else {
+    $("listSub").textContent = (lastListTitle ? lastListTitle + " • " : "") + channels.length + " " + t("loadedSuffix");
+  }
+  if(!curId){
+    $("curName").textContent = t("noCh");
+    $("curCat").textContent = "📁 " + t("defGroup");
+  }
+  var mBacks = document.querySelectorAll(".m-back");
+  for(var mb=0; mb<mBacks.length; mb++) mBacks[mb].textContent = t("back");
+  $("bCinemaBack").textContent = t("back");
+
+  $("tagPrev").textContent = t("prev");
+  $("tagNow").textContent = t("now");
+  $("tagNext").textContent = t("next");
+  $("lblRec").textContent = t("rec");
+  syncFavButton();
+  $("lblEpg").textContent = t("epg");
+  $("lblFull").textContent = t("full");
+  $("lblCinema").textContent = t("cinema");
+  $("bVidFs").textContent = t("full");
+
+  $("bCat").textContent = t("cats");
+  $("bLists").textContent = t("lists");
+  $("t-LIVE").textContent = t("live");
+  $("t-VOD").textContent = t("vod");
+  $("t-SERIES").textContent = t("series");
+  $("t-RADIO").textContent = t("radio");
+
+  $("bMode").textContent = t("modeBtn");
+  $("bOpts").textContent = t("optsBtn");
+  $("bSettings").textContent = t("settingsBtn");
+  $("q").placeholder = t("searchPh");
+
+  $("mListsTitle").textContent = t("lists");
+  $("lblSavedLists").textContent = t("savedListsLbl");
+  $("lblAddM3U").textContent = t("addM3ULbl");
+  $("lblAddXtream").textContent = t("addXtreamLbl");
+  $("cListM").textContent = t("close");
+  $("cCatM").textContent = t("close");
+  $("cEpM").textContent = t("close");
+  $("cEpgM").textContent = t("close");
+  $("cModeM").textContent = t("close");
+  $("cOptsM").textContent = t("close");
+  $("cSetM").textContent = t("close");
+  $("cQrM").textContent = t("close");
+  $("bDiagClose").textContent = t("close");
+
+  $("mCatTitle").textContent = t("cats");
+  $("mModeTitle").textContent = t("modeBtn").replace(" ▾", "");
+  $("optModeNormal").textContent = t("modeNormal");
+  $("optModeCompact").textContent = t("modeCompact");
+  $("optModeGrid").textContent = t("modeGrid");
+  $("optModeFavs").textContent = t("modeFavs");
+  $("optModeAll").textContent = t("modeAll");
+
+  $("mOptsTitle").textContent = t("optsBtn").replace(" ▾", "");
+  $("optCopyUrl").textContent = t("optCopy");
+  $("optDiag").textContent = t("optDiag");
+  $("optCinema").textContent = t("optCinema");
+  $("optClearFilter").textContent = t("optClear");
+
+  $("mSetTitle").textContent = t("setTitle");
+  $("lblLang").textContent = t("langLbl");
+  $("lblBgColors").textContent = t("bgLbl");
+  $("openCatHideModalBtn").textContent = t("catHideLbl");
+  $("lblCatHide").textContent = t("catHideLbl");
+  $("lblCatHideSingle").textContent = t("catHideSingleLbl");
+  $("lblDefType").textContent = t("defTypeLbl");
+  $("lblPlayView").textContent = t("playViewLbl");
+  $("lblDataMgmt").textContent = t("dataMgmtLbl");
+
+  $("defAll").textContent = t("all");
+  $("defLive").textContent = t("live");
+  $("defVod").textContent = t("vod");
+  $("defSeries").textContent = t("series");
+  $("defRadio").textContent = t("radio");
+
+  $("setHideAllCats").textContent = prefs.hideAllCats ? t("hideAllOn") : t("hideAllOff");
+  $("setHideAllCats").classList.toggle("on", !!prefs.hideAllCats);
+  $("setAutoPlay").textContent = prefs.autoPlay ? t("autoOn") : t("autoOff");
+  $("setCompact").textContent = prefs.compact ? t("compOn") : t("compOff");
+  $("setClearFavs").textContent = t("clearFavs");
+  $("setResetAll").textContent = t("resetAll");
+
+  var langBtns = $("setM").querySelectorAll("[data-lang]");
+  for(var i=0; i<langBtns.length; i++){
+    langBtns[i].classList.toggle("on", langBtns[i].getAttribute("data-lang") === prefs.lang);
+  }
+
+  renderMiniEpg(getCurrentChannel());
+  renderSavedLists();
+  renderCategoryHideList();
+  render();
+}
+
+function loadSavedFromStorage(){
+  try {
+    var arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    savedLists = Array.isArray(arr) ? arr : [];
+  } catch(e){ savedLists = []; }
+  try {
+    var f = JSON.parse(localStorage.getItem(FAV_KEY) || "{}");
+    favs = (f && typeof f === "object") ? f : {};
+  } catch(e){ favs = {}; }
+  try {
+    var p = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
+    if(p && typeof p === "object"){
+      prefs.defaultType = p.defaultType || "ALL";
+      prefs.autoPlay = p.autoPlay !== false;
+      prefs.compact = !!p.compact;
+      prefs.gridMode = !!p.gridMode;
+      prefs.engine = p.engine || "auto";
+      prefs.lang = I18N[p.lang] ? p.lang : "tr";
+      prefs.bgColor = p.bgColor || "#121212";
+      prefs.clockColor = p.clockColor || "#f1f5f9";
+      prefs.clockSize = CLOCK_SIZES[p.clockSize] ? p.clockSize : "medium";
+      prefs.hideAllCats = !!p.hideAllCats;
+      prefs.hiddenCats = (p.hiddenCats && typeof p.hiddenCats === "object") ? p.hiddenCats : {};
+    }
+  } catch(e){}
+  loadRecent();
+  loadLockCfg();
+  loadDeviceCfg();
+  loadSubInfo();
+  typeFilter = prefs.defaultType || "ALL";
+  applyListClasses();
+  applyBgColor(prefs.bgColor);
+  applyClockStyle();
+  renderBgSwatches();
+  applyLanguageUI();
+}
+
+function saveToStorage(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLists)); } catch(e){}
+}
+
+function saveFavs(){
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch(e){}
+}
+
+function savePrefs(){
+  try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch(e){}
+}
+
+function addSavedSource(entry){
+  for(var i=0; i<savedLists.length; i++){
+    var sameUrl = entry.url && savedLists[i].url === entry.url;
+    var sameXt = entry.kind === "xtream" && savedLists[i].kind === "xtream" &&
+                 savedLists[i].host === entry.host && savedLists[i].user === entry.user;
+    if(sameUrl || sameXt){
+      savedLists[i].title = entry.title || savedLists[i].title;
+      saveToStorage();
+      renderSavedLists();
+      return;
+    }
+  }
+  savedLists.unshift(entry);
+  saveToStorage();
+  renderSavedLists();
+}
+
+function deleteSavedSource(id){
+  var next = [];
+  for(var i=0; i<savedLists.length; i++){
+    if(savedLists[i].id !== id) next.push(savedLists[i]);
+  }
+  savedLists = next;
+  saveToStorage();
+  renderSavedLists();
+}
+
+async function readResponseTextWithProgress(resp, minPct, maxPct, label){
+  var baseLabel = label || t("downloading").replace(/\.+$/, "");
+  var startP = minPct || 10;
+  var endP = maxPct || 90;
+  var midP = Math.round((startP + endP) / 2);
+  setDownloadPercent(startP, baseLabel);
+  var txt = await resp.text();
+  setDownloadPercent(midP, baseLabel);
+  setDownloadPercent(endP, baseLabel);
+  return txt;
+}
+
+async function runSavedSource(item){
+  if(!item) return;
+  setDownloadPercent(5);
+  try {
+    if(item.kind === "xtream"){
+      var l = await loadXtream({ host:item.host, user:item.user, pass:item.pass });
+      applyList(l, item.title || ("XTREAM • " + item.user), "xtream");
+      return;
+    }
+    if(item.url){
+      var x = xtreamFromUrl(item.url);
+      if(x){
+        try {
+          var xl = await loadXtream(x);
+          applyList(xl, item.title || ("XTREAM • " + x.user), "xtream");
+          return;
+        } catch(e){}
+      }
+      var r = await fetchSmart(item.url, 12000);
+      var rawText = await readResponseTextWithProgress(r, 20, 92);
+      var list = parseM3U(rawText);
+      if(!list.length) throw new Error("M3U içinde kanal bulunamadı");
+      applyList(list, item.title || "M3U LİSTE", "m3u");
+    }
+  } catch(err){
+    hideToast();
+    throw err;
+  }
+}
+
+function renderSavedLists(){
+  var box = $("savedList");
+  if(!savedLists.length){
+    box.innerHTML = '<div class="bs" style="margin-bottom:8px">' + esc(t("noSaved")) + '</div>';
+    return;
+  }
+  var html = "";
+  for(var i=0; i<savedLists.length; i++){
+    var s = savedLists[i];
+    var sub = s.url || "";
+    if(s.kind === "xtream") sub = s.host + " (" + s.user + ")";
+    html += '<div class="saved-item">' +
+      '<div class="saved-info">' +
+        '<div class="saved-title">' + esc(s.title || "Liste") + '</div>' +
+        '<div class="saved-sub">' + esc(sub) + '</div>' +
+      '</div>' +
+      '<div class="saved-act">' +
+        '<button class="btn sm" style="background:var(--acc);border-color:var(--acc2)" data-load="' + esc(s.id) + '">' + esc(t("loadBtn")) + '</button>' +
+        '<button class="btn sm del" data-del="' + esc(s.id) + '">' + esc(t("delBtn")) + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+  box.innerHTML = html;
+
+  var loadBtns = box.querySelectorAll("[data-load]");
+  for(var j=0; j<loadBtns.length; j++){
+    loadBtns[j].onclick = async function(){
+      var sid = this.getAttribute("data-load");
+      for(var a=0; a<savedLists.length; a++){
+        if(savedLists[a].id === sid){
+          try { await runSavedSource(savedLists[a]); }
+          catch(e){ toast("Hata: " + e.message); }
+          break;
+        }
+      }
+    };
+  }
+
+  var delBtns = box.querySelectorAll("[data-del]");
+  for(var k=0; k<delBtns.length; k++){
+    delBtns[k].onclick = function(){
+      if(!verifyPinPrompt()) return;
+      deleteSavedSource(this.getAttribute("data-del"));
+    };
+  }
+}
+
+function diag(show, msg, code){
+  $("diag").style.display = show ? "flex" : "none";
+  if(show){ $("diagMsg").textContent = msg || ""; $("diagCode").textContent = code || ""; }
+}
+
+function playUrl(url, seq){
+  if(!url) return;
+  curUrl = url;
+  diag(false);
+  var v = $("video");
+  if(hls){
+    try { hls.stopLoad(); hls.destroy(); } catch(e){}
+    hls = null;
+  }
+  v.onerror = function(){
+    if(seq !== undefined && seq !== playSeq) return;
+    var m = "Yayın oynatılamadı.";
+    if(/\.ts(\?|$)/i.test(url)) m += " Ham MPEG-TS (.ts) tarayıcıda oynamaz.";
+    else m += " CORS engeli, kodek veya sunucu sorunu olabilir.";
+    diag(true, m, v.error ? ("video_error " + v.error.code) : "");
+  };
+
+  var eng = prefs.engine || "auto";
+  var useHls = (eng === "hls") || (eng === "auto" && /\.m3u8(\?|$)/i.test(url));
+
+  if(useHls && window.Hls && Hls.isSupported()){
+    var inst = new Hls({ enableWorker:true, maxBufferLength:15, manifestLoadingTimeOut:5000, levelLoadingTimeOut:5000 });
+    hls = inst;
+    inst.loadSource(url);
+    inst.attachMedia(v);
+    inst.on(Hls.Events.MANIFEST_PARSED, function(){
+      if(seq !== undefined && seq !== playSeq) return;
+      if(prefs.autoPlay) v.play().catch(function(){});
+    });
+    var rec = 0;
+    inst.on(Hls.Events.ERROR, function(e, d){
+      if(!d.fatal || hls !== inst) return;
+      var c = "HLS " + d.type + ": " + d.details + (d.response ? " (HTTP " + d.response.status + ")" : "");
+      if(d.type === Hls.ErrorTypes.MEDIA_ERROR && rec < 2){
+        rec++;
+        if(rec === 2) inst.swapAudioCodec();
+        inst.recoverMediaError();
+        return;
+      }
+      if(d.type === Hls.ErrorTypes.NETWORK_ERROR && rec < 1){ rec++; inst.startLoad(); return; }
+      try { inst.destroy(); } catch(err){}
+      if(hls === inst) hls = null;
+      diag(true, "HLS yayını açılamadı (kodek veya ağ/CORS hatası).", c);
+    });
+  } else {
+    try { v.pause(); } catch(e){}
+    v.src = url;
+    v.load();
+    if(prefs.autoPlay) v.play().catch(function(){});
+  }
+}
+
+/* 4 Ayrı Çoklu Kanal */
+function stopMultiSlot(idx){
+  var slot = multiSlots[idx];
+  if(!slot) return;
+  if(slot.hls){
+    try { slot.hls.stopLoad(); slot.hls.destroy(); } catch(e){}
+    slot.hls = null;
+  }
+  var vid = $("multiVid_" + idx);
+  if(vid){
+    try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch(e){}
+  }
+  slot.url = "";
+}
+
+function stopAllMultiSlots(){
+  for(var i=0; i<multiSlots.length; i++){
+    stopMultiSlot(i);
+  }
+  $("multiDock").classList.remove("open");
+}
+
+function playMultiSlot(idx, name, url){
+  var slot = multiSlots[idx];
+  var cleanUrl = String(url || "").trim();
+  if(!slot || !cleanUrl) return;
+  stopMultiSlot(idx);
+  slot.name = name || ("Kanal " + (idx + 1));
+  slot.url = cleanUrl;
+  $("multiDock").classList.add("open");
+  var vid = $("multiVid_" + idx);
+  var lbl = $("multiLbl_" + idx);
+  if(lbl) lbl.textContent = slot.name;
+  if(!vid) return;
+
+  if(/\.m3u8(\?|$)/i.test(cleanUrl) && window.Hls && Hls.isSupported()){
+    var mh = new Hls({ enableWorker:true, maxBufferLength:8 });
+    slot.hls = mh;
+    mh.loadSource(cleanUrl);
+    mh.attachMedia(vid);
+    mh.on(Hls.Events.MANIFEST_PARSED, function(){ vid.play().catch(function(){}); });
+  } else {
+    vid.src = cleanUrl;
+    vid.load();
+    vid.play().catch(function(){});
+  }
+}
+
+function renderMultiDockGrid(){
+  var grid = $("multiGrid4");
+  var html = "";
+  for(var i=0; i<4; i++){
+    var s = multiSlots[i];
+    html += '<div class="multi-cell">' +
+      '<video id="multiVid_' + i + '" playsinline muted controls crossorigin="anonymous"></video>' +
+      '<div class="multi-cell-bar">' +
+        '<span id="multiLbl_' + i + '" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.name || ("Kanal " + (i+1))) + '</span>' +
+        '<button class="btn sm" data-ms-stop="' + i + '" style="padding:2px 6px">✕</button>' +
+      '</div>' +
+    '</div>';
+  }
+  grid.innerHTML = html;
+  var stopBtns = grid.querySelectorAll("[data-ms-stop]");
+  for(var j=0; j<stopBtns.length; j++){
+    stopBtns[j].onclick = function(){
+      stopMultiSlot(Number(this.getAttribute("data-ms-stop")));
+      var anyActive = false;
+      for(var k=0; k<multiSlots.length; k++){
+        if(multiSlots[k].url) anyActive = true;
+      }
+      if(!anyActive) $("multiDock").classList.remove("open");
+    };
+  }
+}
+
+function renderMultiSlotsModalForm(){
+  var box = $("multiSlotsForm");
+  var playable = channels.filter(function(c){ return c.type !== "SERIES" && !!c.url; });
+  var optHtml = '<option value="">-- Kanal Seç veya URL Yaz --</option>';
+  for(var p=0; p<Math.min(playable.length, 300); p++){
+    optHtml += '<option value="' + esc(playable[p].url) + '" data-ch-name="' + esc(playable[p].name) + '">' + esc(playable[p].name) + '</option>';
+  }
+  var html = "";
+  for(var i=0; i<4; i++){
+    var s = multiSlots[i];
+    html += '<div class="multi-slot-box">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
+        '<span class="lbl" style="margin:0">Kanal ' + (i+1) + '</span>' +
+        '<button class="btn sm" data-ms-pick-cur="' + i + '">📺 Aktif Kanal</button>' +
+      '</div>' +
+      '<select class="in" id="msSelect_' + i + '" style="margin-bottom:6px">' + optHtml + '</select>' +
+      '<input class="in" id="msName_' + i + '" value="' + esc(s.name || ("Kanal " + (i+1))) + '" placeholder="Kanal adı" style="margin-bottom:6px">' +
+      '<input class="in" id="msUrl_' + i + '" value="' + esc(s.url || "") + '" placeholder="https://.../stream.m3u8" style="margin-bottom:6px">' +
+      '<div style="display:flex;gap:6px">' +
+        '<button class="btn sm" style="flex:1;background:var(--acc);border-color:var(--acc2)" data-ms-run="' + i + '">▶ Oynat</button>' +
+        '<button class="btn sm del" data-ms-clear="' + i + '">Kapat</button>' +
+      '</div>' +
+    '</div>';
+  }
+  box.innerHTML = html;
+
+  for(var k=0; k<4; k++){
+    (function(idx){
+      var sel = $("msSelect_" + idx);
+      if(sel){
+        sel.onchange = function(){
+          var pickedUrl = this.value;
+          var pickedOpt = this.options[this.selectedIndex];
+          var pickedName = pickedOpt ? pickedOpt.getAttribute("data-ch-name") : "";
+          if(pickedUrl) $("msUrl_" + idx).value = pickedUrl;
+          if(pickedName) $("msName_" + idx).value = pickedName;
+        };
+      }
+    })(k);
+  }
+
+  var curBtns = box.querySelectorAll("[data-ms-pick-cur]");
+  for(var a=0; a<curBtns.length; a++){
+    curBtns[a].onclick = function(){
+      var idx = Number(this.getAttribute("data-ms-pick-cur"));
+      if(!curUrl) return toast("Aktif yayın yok");
+      var ch = getCurrentChannel();
+      $("msName_" + idx).value = ch ? ch.name : ("Kanal " + (idx + 1));
+      $("msUrl_" + idx).value = curUrl;
+    };
+  }
+
+  var runBtns = box.querySelectorAll("[data-ms-run]");
+  for(var b=0; b<runBtns.length; b++){
+    runBtns[b].onclick = function(){
+      var idx = Number(this.getAttribute("data-ms-run"));
+      var n = ($("msName_" + idx).value || "").trim() || ("Kanal " + (idx + 1));
+      var u = ($("msUrl_" + idx).value || "").trim();
+      if(!u) return toast("Kanal " + (idx + 1) + " için URL girin");
+      playMultiSlot(idx, n, u);
+      closeM("multiM");
+      closeM("setM");
+    };
+  }
+
+  var clrBtns = box.querySelectorAll("[data-ms-clear]");
+  for(var c=0; c<clrBtns.length; c++){
+    clrBtns[c].onclick = function(){
+      var idx = Number(this.getAttribute("data-ms-clear"));
+      $("msUrl_" + idx).value = "";
+      stopMultiSlot(idx);
+    };
+  }
+}
+
+function parseJsonSafe(txt){
+  var s = String(txt || "").trim();
+  var i = s.indexOf("{");
+  var a = s.indexOf("[");
+  if(a > -1 && (i === -1 || a < i)) s = s.slice(a);
+  else if(i > -1) s = s.slice(i);
+  return JSON.parse(s);
+}
+
+function singleFetch(targetUrl, timeoutMs){
+  var ac = new AbortController();
+  var tm = setTimeout(function(){ ac.abort(); }, timeoutMs || 6000);
+  return fetch(targetUrl, { signal: ac.signal }).then(function(r){
+    clearTimeout(tm);
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r;
+  }, function(e){
+    clearTimeout(tm);
+    throw e;
+  });
+}
+
+async function fetchSmart(url, timeout){
+  var tLimit = timeout || 6000;
+  try {
+    return await singleFetch(url, Math.min(tLimit, 4500));
+  } catch(directErr){
+    var proxies = [
+      "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+      "https://corsproxy.io/?" + encodeURIComponent(url)
+    ];
+    return await new Promise(function(resolve, reject){
+      var done = false;
+      var failCount = 0;
+      for(var i=0; i<proxies.length; i++){
+        singleFetch(proxies[i], tLimit).then(function(r){
+          if(!done){ done = true; resolve(r); }
+        }).catch(function(){
+          failCount++;
+          if(!done && failCount >= proxies.length){
+            reject(new Error("Bağlantı başarısız (" + (directErr && directErr.message ? directErr.message : "Ağ hatası") + ")"));
+          }
+        });
+      }
+    });
+  }
+}
+
+function openEpisodes(seriesItem){
+  if(!xtreamCfg || !seriesItem.series_id){
+    return toast("Xtream");
+  }
+  $("epTitle").textContent = seriesItem.name;
+  $("epList").innerHTML = '<div class="bs">' + esc(t("downloading")) + ' %15</div>';
+  openM("epM");
+
+  var u = xtreamCfg.base + "/player_api.php?username=" + encodeURIComponent(xtreamCfg.user) + "&password=" + encodeURIComponent(xtreamCfg.pass) + "&action=get_series_info&series_id=" + encodeURIComponent(seriesItem.series_id);
+  fetchSmart(u, 8000).then(function(r){
+    $("epList").innerHTML = '<div class="bs">' + esc(t("downloading")) + ' %65</div>';
+    return r.text();
+  }).then(function(txt){
+    var data = parseJsonSafe(txt);
+    var eps = data.episodes || {};
+    var html = "";
+    var seasons = Object.keys(eps);
+    for(var s=0; s<seasons.length; s++){
+      var sn = seasons[s];
+      var list = eps[sn] || [];
+      for(var e=0; e<list.length; e++){
+        var ep = list[e];
+        var ext = ep.container_extension || "mp4";
+        var streamUrl = xtreamCfg.base + "/series/" + xtreamCfg.user + "/" + xtreamCfg.pass + "/" + ep.id + "." + ext;
+        var label = "S" + sn + " E" + (ep.episode_num || (e+1)) + " — " + (ep.title || "Bölüm");
+        html += '<button class="opt" data-surl="'+esc(streamUrl)+'" data-stitle="'+esc(seriesItem.name + " • " + label)+'">'+esc(label)+'</button>';
+      }
+    }
+    $("epList").innerHTML = html || '<div class="bs">-</div>';
+    var btns = $("epList").querySelectorAll("[data-surl]");
+    for(var k=0; k<btns.length; k++){
+      btns[k].onclick = function(){
+        closeM("epM");
+        var epTitleText = this.getAttribute("data-stitle");
+        var epUrlText = this.getAttribute("data-surl");
+        $("curName").textContent = epTitleText;
+        pushRecent({ id: seriesItem.id, name: epTitleText, group: seriesItem.group, url: epUrlText, type: "SERIES" });
+        playUrl(epUrlText);
+      };
+    }
+  }).catch(function(err){
+    $("epList").innerHTML = '<div class="bs">' + esc(err.message) + '</div>';
+  });
+}
+
+function getCurrentChannel(){
+  for(var i=0; i<channels.length; i++){
+    if(channels[i].id === curId) return channels[i];
+  }
+  return null;
+}
+
+function syncFavButton(){
+  var isF = !!(curId && favs[curId]);
+  $("bFav").classList.toggle("on", isF);
+  $("bFav").innerHTML = '<span class="ic">' + (isF ? "★" : "☆") + '</span><span>' + esc(t("fav")) + '</span>';
+}
+
+function toggleFav(id){
+  if(!id) return;
+  if(favs[id]){
+    delete favs[id];
+    toast(t("favRemoved"));
+  } else {
+    favs[id] = true;
+    toast(t("favAdded"));
+  }
+  saveFavs();
+  syncFavButton();
+  render();
+}
+
+function atobSafe(s){
+  try { return decodeURIComponent(escape(atob(s))); }
+  catch(e){ return s; }
+}
+
+function fmtHM(dateObj){
+  var h = String(dateObj.getHours()).padStart(2, "0");
+  var m = String(dateObj.getMinutes()).padStart(2, "0");
+  return h + ":" + m;
+}
+
+function parseEpgDate(val){
+  if(!val) return null;
+  if(/^\d+$/.test(String(val).trim())){
+    var num = Number(String(val).trim());
+    return new Date(num > 9999999999 ? num : num * 1000);
+  }
+  var d = new Date(String(val).replace(" ", "T"));
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function buildFallbackEpg(ch){
+  var now = new Date();
+  var prevStart = new Date(now.getTime() - 60 * 60000);
+  var prevEnd = new Date(now.getTime());
+  var curEnd = new Date(now.getTime() + 90 * 60000);
+  var nextEnd = new Date(now.getTime() + 180 * 60000);
+  var baseName = ch ? ch.name : t("noCh");
+  return {
+    prev: { time: fmtHM(prevStart) + " - " + fmtHM(prevEnd), title: baseName + " • " + t("prevDef") },
+    now: { time: fmtHM(prevEnd) + " - " + fmtHM(curEnd), title: baseName + " • " + t("nowDef"), startMs: prevEnd.getTime(), endMs: curEnd.getTime() },
+    next: { time: fmtHM(curEnd) + " - " + fmtHM(nextEnd), title: baseName + " • " + t("nextDef") },
+    raw: []
+  };
+}
+
+function getChannelEpgPercent(ch){
+  if(!ch) return 45;
+  var entry = epgCache[ch.id];
+  if(entry && entry.now && entry.now.startMs && entry.now.endMs && entry.now.endMs > entry.now.startMs){
+    var pct = ((Date.now() - entry.now.startMs) / (entry.now.endMs - entry.now.startMs)) * 100;
+    return Math.max(8, Math.min(100, Math.round(pct)));
+  }
+  var hash = 0;
+  var s = String(ch.id || ch.name || "");
+  for(var i=0; i<s.length; i++) hash = ((hash << 5) - hash) + s.charCodeAt(i);
+  return 20 + (Math.abs(hash) % 68);
+}
+
+function updateEpgProgressBar(){
+  var ch = getCurrentChannel();
+  var pct = getChannelEpgPercent(ch);
+  if($("epgBar")) $("epgBar").style.width = pct + "%";
+  var fills = $("list").querySelectorAll(".ch-epg-fill[data-epg-id]");
+  for(var i=0; i<fills.length; i++){
+    var fid = fills[i].getAttribute("data-epg-id");
+    var fch = null;
+    for(var j=0; j<channels.length; j++){
+      if(channels[j].id === fid){ fch = channels[j]; break; }
+    }
+    if(fch) fills[i].style.width = getChannelEpgPercent(fch) + "%";
+  }
+}
+
+function renderMiniEpg(ch){
+  var info = (ch && epgCache[ch.id]) ? epgCache[ch.id] : buildFallbackEpg(ch);
+  $("epgPrevTime").textContent = info.prev.time;
+  $("epgPrevTxt").textContent = info.prev.title || ((ch ? ch.name + " • " : "") + t("prevDef"));
+  $("epgNowTime").textContent = info.now.time;
+  $("epgNowTxt").textContent = info.now.title || ((ch ? ch.name + " • " : "") + t("nowDef"));
+  $("epgNextTime").textContent = info.next.time;
+  $("epgNextTxt").textContent = info.next.title || ((ch ? ch.name + " • " : "") + t("nextDef"));
+  updateEpgProgressBar();
+}
+
+async function fetchChannelEpg(ch){
+  if(!ch) return;
+  if(epgCache[ch.id]){
+    renderMiniEpg(ch);
+    return;
+  }
+  var fallback = buildFallbackEpg(ch);
+  if(xtreamCfg && ch.type === "LIVE" && /^l\d+$/.test(ch.id)){
+    var sid = ch.id.slice(1);
+    try {
+      var u = xtreamCfg.base + "/player_api.php?username=" + encodeURIComponent(xtreamCfg.user) + "&password=" + encodeURIComponent(xtreamCfg.pass) + "&action=get_short_epg&stream_id=" + encodeURIComponent(sid);
+      var r = await fetchSmart(u, 4500);
+      var d = parseJsonSafe(await r.text());
+      var list = (d && Array.isArray(d.epg_listings)) ? d.epg_listings : [];
+      if(list.length){
+        var mapped = list.map(function(it){
+          var sD = parseEpgDate(it.start_timestamp || it.start);
+          var eD = parseEpgDate(it.stop_timestamp || it.end);
+          return {
+            start: sD ? fmtHM(sD) : (it.start || "--:--"),
+            end: eD ? fmtHM(eD) : (it.end || "--:--"),
+            startMs: sD ? sD.getTime() : 0,
+            endMs: eD ? eD.getTime() : 0,
+            title: it.title ? atobSafe(it.title) : t("nowDef"),
+            desc: it.description ? atobSafe(it.description) : ""
+          };
+        });
+        var nowMs = Date.now();
+        var curIdx = 0;
+        for(var i=0; i<mapped.length; i++){
+          if(mapped[i].startMs && mapped[i].endMs && nowMs >= mapped[i].startMs && nowMs <= mapped[i].endMs){
+            curIdx = i;
+            break;
+          }
+        }
+        var pItem = mapped[curIdx - 1];
+        var nItem = mapped[curIdx] || fallback.now;
+        var nxItem = mapped[curIdx + 1] || fallback.next;
+        var prevTimeStr = pItem ? ((pItem.start || "--:--") + " - " + (pItem.end || "--:--")) : fallback.prev.time;
+        var prevTitleStr = (pItem && pItem.title) ? pItem.title : fallback.prev.title;
+        epgCache[ch.id] = {
+          prev: { time: prevTimeStr, title: prevTitleStr },
+          now: {
+            time: (nItem.start || "--:--") + " - " + (nItem.end || "--:--"),
+            title: nItem.title || fallback.now.title,
+            startMs: nItem.startMs || fallback.now.startMs,
+            endMs: nItem.endMs || fallback.now.endMs
+          },
+          next: { time: (nxItem.start || "--:--") + " - " + (nxItem.end || "--:--"), title: nxItem.title || fallback.next.title },
+          raw: mapped
+        };
+        if(curId === ch.id) renderMiniEpg(ch);
+        updateEpgProgressBar();
+        return;
+      }
+    } catch(e){}
+  }
+  epgCache[ch.id] = fallback;
+  if(curId === ch.id) renderMiniEpg(ch);
+}
+
+function scheduleEpgFetch(ch){
+  clearTimeout(epgTimer);
+  if(!ch) return;
+  if(epgCache[ch.id]){
+    renderMiniEpg(ch);
+    return;
+  }
+  epgTimer = setTimeout(function(){
+    fetchChannelEpg(ch);
+  }, 220);
+}
+
+async function openEpg(){
+  var ch = getCurrentChannel();
+  $("epgTitle").textContent = ch ? ("EPG • " + ch.name) : "EPG";
+  openM("epgM");
+  if(!ch){
+    $("epgList").innerHTML = '<div class="bs">' + esc(t("noCh")) + '</div>';
+    return;
+  }
+  var info = epgCache[ch.id] || buildFallbackEpg(ch);
+  if(info && info.raw && info.raw.length){
+    var h = "";
+    for(var i=0; i<info.raw.length; i++){
+      var it = info.raw[i];
+      h += '<div class="epg-row"><div class="epg-t">' + esc(it.start + " - " + it.end) + '</div><div class="epg-n">' + esc(it.title) + '</div>' + (it.desc ? '<div class="cs">' + esc(it.desc) + '</div>' : '') + '</div>';
+    }
+    $("epgList").innerHTML = h;
+  } else {
+    $("epgList").innerHTML =
+      '<div class="epg-row"><div class="epg-t">' + esc(t("prev") + " • " + info.prev.time) + '</div><div class="epg-n">' + esc(info.prev.title) + '</div></div>' +
+      '<div class="epg-row"><div class="epg-t">' + esc(t("now") + " • " + info.now.time) + '</div><div class="epg-n">' + esc(info.now.title) + '</div></div>' +
+      '<div class="epg-row"><div class="epg-t">' + esc(t("next") + " • " + info.next.time) + '</div><div class="epg-n">' + esc(info.next.title) + '</div></div>';
+  }
+  await fetchChannelEpg(ch);
+  info = epgCache[ch.id];
+  if(info && info.raw && info.raw.length && $("epgM").classList.contains("open")){
+    var h2 = "";
+    for(var j=0; j<info.raw.length; j++){
+      var it2 = info.raw[j];
+      h2 += '<div class="epg-row"><div class="epg-t">' + esc(it2.start + " - " + it2.end) + '</div><div class="epg-n">' + esc(it2.title) + '</div>' + (it2.desc ? '<div class="cs">' + esc(it2.desc) + '</div>' : '') + '</div>';
+    }
+    $("epgList").innerHTML = h2;
+  }
+}
+
+function toggleRecord(){
+  var v = $("video");
+  if(isRecording){
+    try { mediaRec.stop(); } catch(e){}
+    isRecording = false;
+    $("bRec").classList.remove("on");
+    return;
+  }
+  if(!curUrl) return;
+  var stream = (typeof v.captureStream === "function") ? v.captureStream() :
+                 ((typeof v.mozCaptureStream === "function") ? v.mozCaptureStream() : null);
+  if(!stream || typeof MediaRecorder === "undefined") return;
+  try {
+    recChunks = [];
+    mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = function(e){ if(e.data && e.data.size > 0) recChunks.push(e.data); };
+    mediaRec.onstop = function(){
+      var blob = new Blob(recChunks, { type: "video/webm" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "NeXo_Kayit_" + Date.now() + ".webm";
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    };
+    mediaRec.start();
+    isRecording = true;
+    $("bRec").classList.add("on");
+  } catch(e){}
+}
+
+function toggleFullscreen(){
+  var target = $("pw") || document.documentElement;
+  if(document.fullscreenElement || document.webkitFullscreenElement){
+    if(document.exitFullscreen) document.exitFullscreen().catch(function(){});
+    else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } else {
+    if(target.requestFullscreen) target.requestFullscreen().catch(function(){});
+    else if(target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+  }
+}
+
+function toggleCinema(forceState){
+  if(typeof forceState === "boolean") document.body.classList.toggle("cinema", forceState);
+  else document.body.classList.toggle("cinema");
+  var on = document.body.classList.contains("cinema");
+  $("bCinema").classList.toggle("on", on);
+  toast(on ? t("cinemaOn") : t("cinemaOff"));
+}
+
+function highlightActiveRowInList(targetId){
+  var rows = $("list").querySelectorAll(".ch[data-id]");
+  for(var i=0; i<rows.length; i++){
+    var isMatch = rows[i].getAttribute("data-id") === targetId;
+    rows[i].classList.toggle("play", isMatch);
+    if(isMatch && rows[i].scrollIntoView){
+      rows[i].scrollIntoView({ block: "nearest", behavior: "auto" });
+    }
+  }
+}
+
+function playCh(id, silentOnMissingUrl){
+  for(var i=0; i<channels.length; i++){
+    if(channels[i].id === id){
+      var item = channels[i];
+      if(item.type === "SERIES"){
+        openEpisodes(item);
+        return;
+      }
+      var seq = ++playSeq;
+      curId = id;
+      syncFavButton();
+      $("curName").textContent = item.name;
+      $("curCat").textContent = "📁 " + (item.group || t("defGroup"));
+      renderMiniEpg(item);
+      scheduleEpgFetch(item);
+      highlightActiveRowInList(id);
+      if(!silentOnMissingUrl) pushRecent(item);
+
+      if(!item.url){
+        if(!silentOnMissingUrl) diag(true, "URL", "");
+        return;
+      }
+      playUrl(item.url, seq);
+      break;
+    }
+  }
+}
+
+function getFilteredChannels(){
+  var q = ($("q").value || "").trim().toLowerCase();
+  var f = [];
+  for(var i=0; i<channels.length; i++){
+    var c = channels[i];
+    var grp = c.group || t("defGroup");
+    if(isCategoryHidden(grp)) continue;
+    if(onlyFavs && !favs[c.id]) continue;
+    if(typeFilter !== "ALL" && c.type !== typeFilter) continue;
+    if(cat !== "ALL" && grp !== cat) continue;
+    if(q && c.name.toLowerCase().indexOf(q) === -1 && grp.toLowerCase().indexOf(q) === -1) continue;
+    f.push(c);
+  }
+  return f.sort(function(a, b){
+    var aTr = (isTrPriority(a.group) || isTrPriority(a.name)) ? 0 : 1;
+    var bTr = (isTrPriority(b.group) || isTrPriority(b.name)) ? 0 : 1;
+    return aTr - bTr;
+  });
+}
+
+function stepChannel(delta){
+  var list = getFilteredChannels().filter(function(c){
+    return c.type !== "SERIES" && !!c.url;
+  });
+  if(!list.length) return;
+  var curIdx = -1;
+  for(var i=0; i<list.length; i++){
+    if(list[i].id === curId){ curIdx = i; break; }
+  }
+  var nextIdx;
+  if(curIdx === -1){
+    nextIdx = delta < 0 ? list.length - 1 : 0;
+  } else {
+    nextIdx = (curIdx + delta + list.length) % list.length;
+  }
+  var target = list[nextIdx];
+  if(nextIdx >= shown){
+    shown = nextIdx + PAGE;
+    render();
+  }
+  playCh(target.id);
+}
+
+function findNthPlayableChannel(nthIndex){
+  var matches = [];
+  for(var i=0; i<channels.length; i++){
+    var c = channels[i];
+    if(isCategoryHidden(c.group || t("defGroup"))) continue;
+    if(typeFilter !== "ALL" && c.type !== typeFilter) continue;
+    if(c.type === "SERIES") continue;
+    if(c.url) matches.push(c);
+  }
+  if(!matches.length) return null;
+  var idx = Math.max(0, Math.min(matches.length - 1, (nthIndex || 1) - 1));
+  return matches[idx];
+}
+
+function guessType(group, url, name){
+  var g = String(group || "");
+  var u = String(url || "");
+  var n = String(name || "");
+  if(/\b(radio|radyo|fm)\b/i.test(g) || /\b(radio|radyo|fm)\b/i.test(n) || /\.(mp3|aac|ogg|wav|flac)(\?|$)/i.test(u)) return "RADIO";
+  if(/series|dizi|sezon/i.test(g) || u.indexOf("/series/") > -1) return "SERIES";
+  if(/vod|film|sinema|movie/i.test(g) || u.indexOf("/movie/") > -1 || /\.(mp4|mkv|avi|mov)(\?|$)/i.test(u)) return "VOD";
+  return "LIVE";
+}
+
+function parseM3U(text){
+  var out = [], info = null;
+  var lines = String(text || "").split(/\r?\n/);
+  for(var i=0; i<lines.length; i++){
+    var line = lines[i].trim();
+    if(!line) continue;
+    if(line.indexOf("#EXTINF") === 0){
+      var idx = line.lastIndexOf(",");
+      var meta = idx > -1 ? line.slice(0, idx) : line;
+      var gm = meta.match(/group-title\s*=\s*"([^"]*)"/i);
+      var lm = meta.match(/tvg-logo\s*=\s*"([^"]*)"/i);
+      var rm = meta.match(/radio\s*=\s*"?true"?/i);
+      info = {
+        name: (idx > -1 ? line.slice(idx+1).trim() : "") || "Kanal",
+        group: (gm && gm[1].trim()) || "GENEL",
+        logo: (lm && lm[1].trim()) || "",
+        isRadio: !!rm
+      };
+    } else if(line.charAt(0) !== "#"){
+      var x = info || { name:"Kanal", group:"GENEL", logo:"", isRadio:false };
+      var cType = x.isRadio ? "RADIO" : guessType(x.group, line, x.name);
+      out.push({ id:"m"+out.length, name:x.name, group:x.group, logo:x.logo, url:line, type:cType });
+      info = null;
+    }
+  }
+  return out;
+}
+
+function xtreamFromUrl(u){
+  try {
+    var o = new URL(u), p = o.searchParams;
+    if(p.get("username") && p.get("password")){
+      return { host: o.protocol + "//" + o.host, user: p.get("username"), pass: p.get("password") };
+    }
+  } catch(e){}
+  return null;
+}
+
+async function loadXtream(x){
+  var base = x.host.replace(/\/+$/,"");
+  var authUrl = base + "/player_api.php?username=" + encodeURIComponent(x.user) + "&password=" + encodeURIComponent(x.pass);
+  setDownloadPercent(12);
+  var r1 = await fetchSmart(authUrl, 5000);
+  var auth = parseJsonSafe(await readResponseTextWithProgress(r1, 12, 25));
+  if(auth.user_info && (auth.user_info.auth === 0 || auth.user_info.auth === "0")) throw new Error("Auth");
+
+  if(auth.user_info){
+    var uInfo = auth.user_info;
+    subInfo.status = uInfo.status || "Active";
+    if(uInfo.created_at) subInfo.startDate = String(uInfo.created_at);
+    subInfo.endDate = uInfo.exp_date ? String(uInfo.exp_date) : "unlimited";
+    if(uInfo.max_connections != null) subInfo.maxConnections = String(uInfo.max_connections);
+    if(uInfo.active_cons != null) subInfo.activeConnections = String(uInfo.active_cons);
+    saveSubInfo();
+  }
+
+  var catMap = {};
+  var catActions = [
+    ["L_", "get_live_categories"],
+    ["V_", "get_vod_categories"],
+    ["S_", "get_series_categories"]
+  ];
+  var doneCats = 0;
+  await Promise.all(catActions.map(async function(ca){
+    try {
+      var cr = await fetchSmart(authUrl + "&action=" + ca[1], 4000);
+      var cList = parseJsonSafe(await cr.text());
+      doneCats++;
+      setDownloadPercent(25 + Math.round((doneCats / catActions.length) * 15));
+      if(Array.isArray(cList)){
+        for(var ci=0; ci<cList.length; ci++){
+          catMap[ca[0] + cList[ci].category_id] = cList[ci].category_name;
+        }
+      }
+    } catch(e){
+      doneCats++;
+    }
+  }));
+
+  var out = [];
+  var rLive = await fetchSmart(authUrl + "&action=get_live_streams", 8000);
+  var live = parseJsonSafe(await readResponseTextWithProgress(rLive, 40, 65));
+  if(Array.isArray(live)){
+    for(var i=0; i<live.length; i++){
+      var s = live[i];
+      var grp = catMap["L_"+s.category_id] || s.category_name || "CANLI TV";
+      var chName = s.name || "Kanal";
+      var sUrl = base + "/live/" + x.user + "/" + x.pass + "/" + s.stream_id + ".m3u8";
+      var lType = guessType(grp, sUrl, chName);
+      if(lType !== "RADIO") lType = "LIVE";
+      out.push({
+        id:"l"+s.stream_id,
+        name:chName,
+        group:grp,
+        logo:s.stream_icon || "",
+        type:lType,
+        url:sUrl
+      });
+    }
+  }
+
+  try {
+    var rVod = await fetchSmart(authUrl + "&action=get_vod_streams", 8000);
+    var vod = parseJsonSafe(await readResponseTextWithProgress(rVod, 65, 82));
+    if(Array.isArray(vod)){
+      for(var v=0; v<vod.length; v++){
+        var m = vod[v];
+        var ext = m.container_extension || "mp4";
+        out.push({
+          id:"v"+m.stream_id,
+          name:m.name||"Film",
+          group:catMap["V_"+m.category_id] || "FİLMLER",
+          logo:m.stream_icon || m.movie_image || "",
+          type:"VOD",
+          url:base+"/movie/"+x.user+"/"+x.pass+"/"+m.stream_id+"."+ext
+        });
+      }
+    }
+  } catch(e){}
+
+  try {
+    var rSer = await fetchSmart(authUrl + "&action=get_series", 8000);
+    var ser = parseJsonSafe(await readResponseTextWithProgress(rSer, 82, 98));
+    if(Array.isArray(ser)){
+      for(var d=0; d<ser.length; d++){
+        var sr = ser[d];
+        out.push({
+          id:"s"+sr.series_id,
+          name:sr.name||"Dizi",
+          group:catMap["S_"+sr.category_id] || "DİZİLER",
+          logo:sr.cover || "",
+          type:"SERIES",
+          series_id:sr.series_id,
+          url:""
+        });
+      }
+    }
+  } catch(e){}
+
+  if(!out.length) throw new Error("Empty");
+  xtreamCfg = { base:base, user:x.user, pass:x.pass };
+  return out;
+}
+
+function applyList(list, name, mode){
+  channels = list;
+  lastListTitle = name || "";
+  epgCache = {};
+  if(mode !== "xtream") xtreamCfg = null;
+  cat = "ALL";
+  typeFilter = prefs.defaultType || "ALL";
+  onlyFavs = false;
+  shown = PAGE;
+  $("list").scrollTop = 0;
+  syncTypeButtons();
+  $("listName").textContent = BRAND_TITLE;
+  $("listSub").textContent = (lastListTitle ? lastListTitle + " • " : "") + list.length + " " + t("loadedSuffix");
+  renderCategoryHideList();
+  render();
+  closeM("listM");
+  setDownloadPercent(100);
+
+  var secondCh = findNthPlayableChannel(2);
+  if(secondCh){
+    playCh(secondCh.id, true);
+  }
+}
+
+function syncTypeButtons(){
+  ["LIVE","VOD","SERIES","RADIO"].forEach(function(ty){
+    var el = $("t-" + ty);
+    if(el) el.classList.toggle("on", typeFilter === ty);
+  });
+}
+
+function setTypeFilter(ty){
+  typeFilter = (typeFilter === ty) ? "ALL" : ty;
+  cat = "ALL";
+  shown = PAGE;
+  $("list").scrollTop = 0;
+  syncTypeButtons();
+  render();
+}
+
+function getRowEpgSub(item){
+  var cached = epgCache[item.id];
+  if(cached && cached.now) return cached.now.time + " • " + cached.now.title;
+  var fb = buildFallbackEpg(item);
+  return fb.now.time + " • " + fb.now.title;
+}
+
+function render(){
+  var f = getFilteredChannels();
+  $("cnt").textContent = f.length;
+  if(!f.length){
+    $("list").innerHTML = '<div class="box bs" style="text-align:center">' + esc(t("emptyList")) + '</div>';
+    return;
+  }
+  var html = "";
+  var lim = Math.min(f.length, shown);
+  for(var j=0; j<lim; j++){
+    var item = f[j];
+    var tag = item.type === "SERIES" ? "DİZİ" : (item.type === "VOD" ? "FİLM" : (item.type === "RADIO" ? "RADYO" : "TV"));
+    var isF = !!favs[item.id];
+    var pct = getChannelEpgPercent(item);
+    var logoHtml = item.logo
+      ? '<img src="' + esc(item.logo) + '" alt="" loading="lazy" onerror="this.outerHTML=\'' + tag + '\'">'
+      : tag;
+    html += '<div class="ch '+(item.id===curId?"play":"")+'" data-id="'+esc(item.id)+'">' +
+      '<div class="logo">'+logoHtml+'</div>' +
+      '<div class="meta">' +
+        '<div class="ct">'+esc(item.name)+'</div>' +
+        '<div class="cs">'+esc(getRowEpgSub(item))+'</div>' +
+        '<div class="ch-epg-track"><div class="ch-epg-fill" data-epg-id="'+esc(item.id)+'" style="width:'+pct+'%"></div></div>' +
+      '</div>' +
+      '<button class="fav-star '+(isF?"on":"")+'" data-fav="'+esc(item.id)+'" title="'+esc(t("fav"))+'">'+(isF?"★":"☆")+'</button>' +
+    '</div>';
+  }
+  if(f.length > shown){
+    html += '<button class="btn" id="bMore" style="width:100%;padding:12px;grid-column:1 / -1;flex-shrink:0">' + esc(t("moreBtn")) + ' ('+(f.length-shown)+')</button>';
+  }
+  $("list").innerHTML = html;
+
+  var rows = $("list").querySelectorAll(".ch[data-id]");
+  for(var k=0; k<rows.length; k++){
+    rows[k].onclick = function(ev){
+      if(ev.target && ev.target.hasAttribute("data-fav")) return;
+      playCh(this.getAttribute("data-id"));
+    };
+  }
+  var fStars = $("list").querySelectorAll("[data-fav]");
+  for(var fs=0; fs<fStars.length; fs++){
+    fStars[fs].onclick = function(ev){
+      ev.stopPropagation();
+      toggleFav(this.getAttribute("data-fav"));
+    };
+  }
+  if($("bMore")){
+    $("bMore").onclick = function(){ shown += PAGE; render(); };
+  }
+}
+
+var modalBackBtns = document.querySelectorAll("[data-close-modal]");
+for(var mbIdx=0; mbIdx<modalBackBtns.length; mbIdx++){
+  modalBackBtns[mbIdx].onclick = function(){
+    closeM(this.getAttribute("data-close-modal"));
+  };
+}
+
+$("bPrevCh").onclick = function(){ stepChannel(-1); };
+$("bNextCh").onclick = function(){ stepChannel(1); };
+
+document.addEventListener("keydown", function(e){
+  var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+  if(tag === "input" || tag === "textarea") return;
+  if(document.querySelector(".mb.open")) return;
+  if(e.key === "ArrowLeft"){ e.preventDefault(); stepChannel(-1); }
+  else if(e.key === "ArrowRight"){ e.preventDefault(); stepChannel(1); }
+});
+
+var lastTapTime = 0;
+function handleDoubleTapFullscreen(ev){
+  if(ev && ev.target && ev.target.closest("button")) return;
+  var now = Date.now();
+  if(now - lastTapTime < 300){
+    lastTapTime = 0;
+    if(ev && ev.cancelable) ev.preventDefault();
+    toggleFullscreen();
+  } else {
+    lastTapTime = now;
+  }
+}
+
+$("pw").addEventListener("dblclick", function(ev){
+  if(ev && ev.target && ev.target.closest("button")) return;
+  toggleFullscreen();
+});
+$("pw").addEventListener("touchend", handleDoubleTapFullscreen, { passive: false });
+
+$("bCinemaBack").onclick = function(){ toggleCinema(false); };
+$("bRec").onclick = toggleRecord;
+$("bFav").onclick = function(){ toggleFav(curId); };
+$("bEpg").onclick = openEpg;
+$("bFull").onclick = toggleFullscreen;
+$("bVidFs").onclick = toggleFullscreen;
+$("bCinema").onclick = function(){ toggleCinema(); };
+$("bGridQuick").onclick = function(){ $("bCat").click(); };
+
+$("bLists").onclick = function(){ renderSavedLists(); openM("listM"); };
+$("cListM").onclick = function(){ closeM("listM"); };
+$("cCatM").onclick = function(){ closeM("catM"); };
+$("cEpM").onclick = function(){ closeM("epM"); };
+$("cEpgM").onclick = function(){ closeM("epgM"); };
+$("cModeM").onclick = function(){ closeM("modeM"); };
+$("cOptsM").onclick = function(){ closeM("optsM"); };
+$("cSetM").onclick = function(){ closeM("setM"); };
+$("bDiagClose").onclick = function(){ diag(false); };
+$("bCopy").onclick = function(){ if(navigator.clipboard && curUrl) navigator.clipboard.writeText(curUrl).then(function(){ toast(t("copied")); }); };
+$("q").oninput = function(){ shown = PAGE; $("list").scrollTop = 0; render(); };
+$("t-LIVE").onclick = function(){ setTypeFilter("LIVE"); };
+$("t-VOD").onclick = function(){ setTypeFilter("VOD"); };
+$("t-SERIES").onclick = function(){ setTypeFilter("SERIES"); };
+$("t-RADIO").onclick = function(){ setTypeFilter("RADIO"); };
+
+$("bMode").onclick = function(){
+  var opts = $("modeM").querySelectorAll("[data-mode]");
+  for(var i=0; i<opts.length; i++){
+    var m = opts[i].getAttribute("data-mode");
+    var active = (m === "favs" && onlyFavs) ||
+                 (m === "grid" && prefs.gridMode) ||
+                 (m === "compact" && prefs.compact && !prefs.gridMode) ||
+                 (m === "normal" && !onlyFavs && !prefs.compact && !prefs.gridMode);
+    opts[i].classList.toggle("on", active);
+    opts[i].onclick = function(){
+      var pick = this.getAttribute("data-mode");
+      if(pick === "normal"){
+        onlyFavs = false; prefs.compact = false; prefs.gridMode = false;
+        savePrefs(); applyListClasses(); applyLanguageUI();
+      } else if(pick === "compact"){
+        prefs.compact = true; prefs.gridMode = false;
+        savePrefs(); applyListClasses(); applyLanguageUI();
+      } else if(pick === "grid"){
+        prefs.gridMode = true; prefs.compact = false;
+        savePrefs(); applyListClasses();
+      } else if(pick === "favs"){
+        onlyFavs = !onlyFavs;
+      } else if(pick === "all"){
+        onlyFavs = false; cat = "ALL"; typeFilter = "ALL"; $("q").value = "";
+      }
+      shown = PAGE;
+      $("list").scrollTop = 0;
+      syncTypeButtons();
+      render();
+      closeM("modeM");
+    };
+  }
+  openM("modeM");
+};
+
+$("bOpts").onclick = function(){ openM("optsM"); };
+$("optCopyUrl").onclick = function(){
+  closeM("optsM");
+  if(curUrl && navigator.clipboard) navigator.clipboard.writeText(curUrl).then(function(){ toast(t("copied")); });
+};
+$("optDiag").onclick = function(){
+  closeM("optsM");
+  var openNow = $("diag").style.display === "flex";
+  diag(!openNow, openNow ? "" : ($("diagMsg").textContent || "Diag"), $("diagCode").textContent || curUrl || "");
+};
+$("optCinema").onclick = function(){ closeM("optsM"); toggleCinema(); };
+$("optClearFilter").onclick = function(){
+  closeM("optsM");
+  cat = "ALL"; typeFilter = "ALL"; onlyFavs = false; $("q").value = "";
+  shown = PAGE; $("list").scrollTop = 0; syncTypeButtons(); render();
+  toast(t("filterCleared"));
+};
+
+$("toggleLangPanelBtn").onclick = function(){
+  var wrap = $("langPanelWrap");
+  var willShow = wrap.style.display === "none";
+  wrap.style.display = willShow ? "block" : "none";
+  this.classList.toggle("on", willShow);
+};
+
+$("toggleBgPaletteBtn").onclick = function(){
+  var wrap = $("bgPaletteWrap");
+  var willShow = wrap.style.display === "none";
+  wrap.style.display = willShow ? "block" : "none";
+  this.classList.toggle("on", willShow);
+  if(willShow) renderBgSwatches();
+};
+
+$("toggleClockPanelBtn").onclick = function(){
+  var wrap = $("clockPanelWrap");
+  var willShow = wrap.style.display === "none";
+  wrap.style.display = willShow ? "block" : "none";
+  this.classList.toggle("on", willShow);
+  if(willShow) applyClockStyle();
+};
+
+$("toggleDefTypePanelBtn").onclick = function(){
+  var wrap = $("defTypePanelWrap");
+  var willShow = wrap.style.display === "none";
+  wrap.style.display = willShow ? "block" : "none";
+  this.classList.toggle("on", willShow);
+};
+
+var clkSizeBtns = document.querySelectorAll("[data-clock-size]");
+for(var cs=0; cs<clkSizeBtns.length; cs++){
+  clkSizeBtns[cs].onclick = function(){
+    prefs.clockSize = this.getAttribute("data-clock-size");
+    savePrefs();
+    applyClockStyle();
+  };
+}
+$("clockColorPicker").oninput = function(){
+  prefs.clockColor = this.value;
+  savePrefs();
+  applyClockStyle();
+};
+var clkColBtns = document.querySelectorAll("[data-clk-col]");
+for(var cc=0; cc<clkColBtns.length; cc++){
+  clkColBtns[cc].onclick = function(){
+    prefs.clockColor = this.getAttribute("data-clk-col");
+    savePrefs();
+    applyClockStyle();
+  };
+}
+
+$("bSettings").onclick = function(){
+  if(!verifyPinPrompt()) return;
+  var defBtns = $("setM").querySelectorAll("[data-def-type]");
+  for(var i=0; i<defBtns.length; i++){
+    defBtns[i].classList.toggle("on", defBtns[i].getAttribute("data-def-type") === prefs.defaultType);
+    defBtns[i].onclick = function(){
+      prefs.defaultType = this.getAttribute("data-def-type");
+      typeFilter = prefs.defaultType;
+      savePrefs();
+      syncTypeButtons();
+      render();
+      $("bSettings").click();
+    };
+  }
+  var langBtns = $("setM").querySelectorAll("[data-lang]");
+  for(var l=0; l<langBtns.length; l++){
+    langBtns[l].classList.toggle("on", langBtns[l].getAttribute("data-lang") === prefs.lang);
+    langBtns[l].onclick = function(){
+      prefs.lang = this.getAttribute("data-lang");
+      savePrefs();
+      applyLanguageUI();
+      $("bSettings").click();
+      toast(t("langChanged"));
+    };
+  }
+  applyClockStyle();
+  openM("setM");
+};
+
+/* Üyelik Tarihi Modal Olayları */
+$("openSubInfoBtn").onclick = function(){
+  renderSubModalUI();
+  openM("subM");
+  if(xtreamCfg){
+    fetchXtreamAccountInfo(xtreamCfg, true);
+  }
+};
+
+$("bRefreshSub").onclick = async function(){
+  if(xtreamCfg){
+    await fetchXtreamAccountInfo(xtreamCfg, false);
+    return;
+  }
+  for(var i=0; i<savedLists.length; i++){
+    var item = savedLists[i];
+    if(item.kind === "xtream"){
+      await fetchXtreamAccountInfo({ host: item.host, user: item.user, pass: item.pass }, false);
+      return;
+    }
+    if(item.url){
+      var x = xtreamFromUrl(item.url);
+      if(x){
+        await fetchXtreamAccountInfo(x, false);
+        return;
+      }
+    }
+  }
+  toast("Kayıtlı Xtream hesabı bulunamadı, manuel girebilirsiniz");
+};
+
+$("bToggleManualSub").onclick = function(){
+  var box = $("manualSubBox");
+  var willShow = box.style.display === "none";
+  box.style.display = willShow ? "block" : "none";
+  this.classList.toggle("on", willShow);
+};
+
+$("bSaveManualSub").onclick = function(){
+  var sDate = ($("subStartInput").value || "").trim();
+  var eDate = ($("subEndInput").value || "").trim();
+  var maxC = ($("subMaxInput").value || "").trim();
+  var actC = ($("subActiveInput").value || "").trim();
+
+  subInfo.startDate = sDate;
+  subInfo.endDate = eDate || (subInfo.endDate === "unlimited" ? "unlimited" : "");
+  subInfo.maxConnections = maxC;
+  subInfo.activeConnections = actC;
+  if(eDate || maxC || actC || sDate){
+    subInfo.status = "Aktif";
+  }
+  saveSubInfo();
+  renderSubModalUI();
+  toast("Üyelik bilgileri kaydedildi");
+};
+
+/* Kategori Gizleme Modal */
+$("openCatHideModalBtn").onclick = function(){
+  renderCategoryHideList();
+  openM("catHideM");
+};
+
+/* 4 Ayrı Çoklu Kanal */
+$("openMultiScreenBtn").onclick = function(){
+  renderMultiDockGrid();
+  renderMultiSlotsModalForm();
+  openM("multiM");
+};
+$("bMultiStartAll").onclick = function(){
+  renderMultiDockGrid();
+  var started = 0;
+  for(var i=0; i<4; i++){
+    var n = ($("msName_" + i).value || "").trim() || ("Kanal " + (i + 1));
+    var u = ($("msUrl_" + i).value || "").trim();
+    if(u){
+      playMultiSlot(i, n, u);
+      started++;
+    }
+  }
+  if(!started) return toast("En az 1 kanal URL'si girin");
+  closeM("multiM");
+  closeM("setM");
+};
+$("bMultiStopAll").onclick = function(){
+  stopAllMultiSlots();
+  closeM("multiM");
+};
+$("bMultiCloseAll").onclick = stopAllMultiSlots;
+
+/* Uzaktan Yükleme (Cihaz Kodu ile Eşleştir) */
+$("openRemoteLoadBtn").onclick = function(){
+  syncDeviceModalUI();
+  openM("remoteM");
+};
+$("bCopyDevCode").onclick = function(){
+  if(navigator.clipboard && deviceCfg.myCode){
+    navigator.clipboard.writeText(deviceCfg.myCode).then(function(){ toast("Cihaz kodu kopyalandı"); });
+  }
+};
+$("bNewDevCode").onclick = function(){
+  deviceCfg.myCode = generateDeviceCode();
+  saveDeviceCfg();
+  syncDeviceModalUI();
+  toast("Yeni cihaz kodu oluşturuldu");
+};
+$("bPairDevice").onclick = function(){
+  var code = String($("pairTargetCode").value || "").trim().toUpperCase();
+  if(!code || code.length < 4) return toast("Geçerli cihaz kodu girin");
+  deviceCfg.pairedCode = code;
+  saveDeviceCfg();
+  syncDeviceModalUI();
+  toast("🔗 Eşleştirildi: " + code);
+};
+$("bRemoteFetch").onclick = async function(){
+  var code = String($("pairTargetCode").value || deviceCfg.pairedCode || "").trim().toUpperCase();
+  var rUrl = ($("remUrl").value || "").trim();
+  var rTitle = ($("remTitle").value || "").trim() || ("UZAK • " + (code || "LİSTE"));
+  if(!code) return toast("Önce cihaz kodu girin veya eşleştirin");
+  deviceCfg.pairedCode = code;
+  saveDeviceCfg();
+  if(!rUrl) return toast("Liste URL girin");
+  $("remStatus").textContent = code + " -> " + t("downloading");
+  try {
+    var resp = await fetchSmart(rUrl, 12000);
+    var raw = await readResponseTextWithProgress(resp, 15, 90);
+    var parsed = [];
+    var trimmed = String(raw || "").trim();
+    if(trimmed.charAt(0) === "[" || trimmed.charAt(0) === "{"){
+      var jd = parseJsonSafe(trimmed);
+      var arr = Array.isArray(jd) ? jd : (Array.isArray(jd.channels) ? jd.channels : []);
+      for(var i=0; i<arr.length; i++){
+        var it = arr[i];
+        var u = it.url || it.stream_url || "";
+        if(!u) continue;
+        parsed.push({
+          id: it.id || ("rem_" + i),
+          name: it.name || it.title || ("Kanal " + (i+1)),
+          group: it.group || it.category || "GENEL",
+          logo: it.logo || it.stream_icon || "",
+          type: it.type || guessType(it.group || "", u, it.name || ""),
+          url: u
+        });
+      }
+    } else {
+      parsed = parseM3U(raw);
+    }
+    if(!parsed.length) throw new Error("Liste boş");
+    addSavedSource({ id: "rem_" + Date.now(), kind: "url", title: rTitle, url: rUrl });
+    applyList(parsed, rTitle, "m3u");
+    $("remStatus").textContent = code + " için yüklendi (" + parsed.length + ")";
+    closeM("remoteM");
+    closeM("setM");
+  } catch(err){
+    hideToast();
+    $("remStatus").textContent = "Hata: " + err.message;
+    toast("Hata: " + err.message);
+  }
+};
+
+/* Oynatıcı Motor Seçimi */
+function syncEngineButtons(){
+  var map = { auto: "engAuto", hls: "engHls", native: "engNative" };
+  for(var k in map){
+    if(Object.prototype.hasOwnProperty.call(map, k)){
+      $(map[k]).classList.toggle("on", (prefs.engine || "auto") === k);
+    }
+  }
+}
+$("openEngineBtn").onclick = function(){ syncEngineButtons(); openM("engineM"); };
+$("engAuto").onclick = function(){ prefs.engine = "auto"; savePrefs(); syncEngineButtons(); toast("Motor: Auto"); };
+$("engHls").onclick = function(){ prefs.engine = "hls"; savePrefs(); syncEngineButtons(); toast("Motor: HLS.js"); };
+$("engNative").onclick = function(){ prefs.engine = "native"; savePrefs(); syncEngineButtons(); toast("Motor: Native"); };
+
+/* Ayarları Kitleme */
+function syncLockModalUI(){
+  $("lockStateTxt").textContent = "Durum: " + (lockCfg.enabled ? ("🔒 Kilit Aktif" + (unlockedSession ? " (Oturum Açık)" : "")) : "🔓 Kilit Kapalı");
+}
+$("openLockBtn").onclick = function(){
+  $("lockPinInput").value = "";
+  syncLockModalUI();
+  openM("lockM");
+};
+$("bLockSet").onclick = function(){
+  var p = ($("lockPinInput").value || "").trim();
+  if(p.length < 3) return toast("En az 3 haneli PIN girin");
+  lockCfg.pin = p;
+  lockCfg.enabled = true;
+  unlockedSession = true;
+  saveLockCfg();
+  syncLockModalUI();
+  toast("🔒 PIN kaydedildi ve kilit açıldı");
+};
+$("bLockUnlock").onclick = function(){
+  var p = ($("lockPinInput").value || "").trim();
+  if(lockCfg.enabled && lockCfg.pin && p !== lockCfg.pin){
+    return toast("❌ Mevcut PIN hatalı");
+  }
+  lockCfg.enabled = false;
+  lockCfg.pin = "";
+  unlockedSession = false;
+  saveLockCfg();
+  $("lockPinInput").value = "";
+  syncLockModalUI();
+  toast("🔓 Ayar kilidi kaldırıldı");
+};
+
+/* Son İzlenenler */
+$("openRecentBtn").onclick = function(){ renderRecentModal(); openM("recentM"); };
+$("bClearRecent").onclick = function(){
+  recentItems = [];
+  saveRecent();
+  renderRecentModal();
+  toast("Geçmiş temizlendi");
+};
+
+/* QR Kod (TV / Telefon Yükleme + Okutma) */
+function renderQrCodeImage(payloadStr, labelText){
+  var clean = String(payloadStr || "").trim() || (deviceCfg.myCode || "NEX-IPTV");
+  $("qrGenImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(clean);
+  $("qrGenInfo").textContent = labelText || clean;
+}
+
+function applyQrPayload(rawText){
+  var val = String(rawText || "").trim();
+  if(!val) return toast("QR verisi boş");
+  if(/^NEX-\d{4,10}$/i.test(val)){
+    deviceCfg.pairedCode = val.toUpperCase();
+    saveDeviceCfg();
+    syncDeviceModalUI();
+    stopQrCamera();
+    closeM("qrM");
+    closeM("setM");
+    openM("remoteM");
+    toast("TV/Telefon kodu eşleşti: " + deviceCfg.pairedCode);
+    return;
+  }
+  if(/^https?:\/\//i.test(val)){
+    $("url").value = val;
+    stopQrCamera();
+    closeM("qrM");
+    closeM("setM");
+    openM("listM");
+    toast("QR linki alındı");
+    return;
+  }
+  if(val.indexOf("#EXTM3U") > -1 || val.indexOf("#EXTINF") > -1){
+    var mList = parseM3U(val);
+    if(mList.length){
+      stopQrCamera();
+      closeM("qrM");
+      closeM("setM");
+      applyList(mList, "QR M3U", "m3u");
+      return;
+    }
+  }
+  try {
+    var obj = parseJsonSafe(val);
+    if(obj && obj.url){
+      $("url").value = obj.url;
+      if(obj.title) $("title").value = obj.title;
+      stopQrCamera();
+      closeM("qrM");
+      closeM("setM");
+      openM("listM");
+      toast("QR JSON alındı");
+      return;
+    }
+  } catch(e){}
+  $("url").value = val;
+  stopQrCamera();
+  closeM("qrM");
+  closeM("setM");
+  openM("listM");
+  toast("QR metni eklendi");
+}
+
+function stopQrCamera(){
+  if(qrRafId){ cancelAnimationFrame(qrRafId); qrRafId = null; }
+  if(qrStream){
+    try {
+      var tracks = qrStream.getTracks();
+      for(var i=0; i<tracks.length; i++) tracks[i].stop();
+    } catch(e){}
+    qrStream = null;
+  }
+  var qv = $("qrVideo");
+  if(qv) qv.srcObject = null;
+}
+
+async function scanQrFrame(){
+  var qv = $("qrVideo");
+  if(!qrStream || !qrDetector || !qv || qv.readyState < 2){
+    qrRafId = requestAnimationFrame(scanQrFrame);
+    return;
+  }
+  try {
+    var codes = await qrDetector.detect(qv);
+    if(codes && codes.length && codes[0].rawValue){
+      applyQrPayload(codes[0].rawValue);
+      return;
+    }
+  } catch(e){}
+  qrRafId = requestAnimationFrame(scanQrFrame);
+}
+
+async function startQrCamera(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return toast("Kamera erişimi desteklenmiyor, linki yapıştırın");
+  }
+  try {
+    if("BarcodeDetector" in window){
+      qrDetector = new BarcodeDetector({ formats: ["qr_code"] });
+    } else {
+      qrDetector = null;
+      toast("QR okutucu sınırlı, link/metin yapıştırabilirsiniz");
+    }
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    $("qrVideo").srcObject = qrStream;
+    await $("qrVideo").play();
+    if(qrDetector) qrRafId = requestAnimationFrame(scanQrFrame);
+  } catch(err){
+    toast("Kamera açılamadı: " + err.message);
+  }
+}
+
+$("openQrBtn").onclick = function(){
+  var firstSrc = savedLists[0] && savedLists[0].url ? savedLists[0].url : (curUrl || deviceCfg.myCode);
+  renderQrCodeImage(firstSrc, "TV / Telefon Yükleme QR");
+  openM("qrM");
+};
+$("bQrGenActive").onclick = function(){
+  var target = (savedLists[0] && savedLists[0].url) ? savedLists[0].url : curUrl;
+  if(!target) return toast("Aktif liste/yayın linki yok");
+  renderQrCodeImage(target, "Liste QR: " + target);
+};
+$("bQrGenDevice").onclick = function(){
+  renderQrCodeImage(deviceCfg.myCode, "TV / Telefon Cihaz Kodu: " + deviceCfg.myCode);
+};
+$("bQrCamStart").onclick = startQrCamera;
+$("bQrCamStop").onclick = stopQrCamera;
+$("bQrBack").onclick = function(){ stopQrCamera(); closeM("qrM"); };
+$("cQrM").onclick = function(){ stopQrCamera(); closeM("qrM"); };
+$("bQrApply").onclick = function(){ applyQrPayload($("qrManualInput").value); };
+
+$("setHideAllCats").onclick = function(){
+  prefs.hideAllCats = !prefs.hideAllCats;
+  if(prefs.hideAllCats) cat = "ALL";
+  savePrefs();
+  applyLanguageUI();
+  render();
+};
+
+$("setAutoPlay").onclick = function(){
+  prefs.autoPlay = !prefs.autoPlay;
+  savePrefs();
+  applyLanguageUI();
+};
+
+$("setCompact").onclick = function(){
+  prefs.compact = !prefs.compact;
+  if(prefs.compact) prefs.gridMode = false;
+  savePrefs();
+  applyListClasses();
+  applyLanguageUI();
+};
+
+$("setClearFavs").onclick = function(){
+  favs = {};
+  saveFavs();
+  syncFavButton();
+  render();
+  toast(t("favsCleared"));
+};
+
+$("setResetAll").onclick = function(){
+  savedLists = [];
+  favs = {};
+  recentItems = [];
+  subInfo = { status: "", startDate: "", endDate: "", maxConnections: "", activeConnections: "" };
+  prefs = {
+    defaultType: "ALL",
+    autoPlay: true,
+    compact: false,
+    gridMode: false,
+    engine: "auto",
+    lang: "tr",
+    bgColor: "#121212",
+    clockColor: "#f1f5f9",
+    clockSize: "medium",
+    hideAllCats: false,
+    hiddenCats: {}
+  };
+  saveToStorage();
+  saveFavs();
+  savePrefs();
+  saveRecent();
+  saveSubInfo();
+  applyListClasses();
+  applyBgColor(prefs.bgColor);
+  applyClockStyle();
+  renderBgSwatches();
+  applyLanguageUI();
+  syncFavButton();
+  render();
+  toast(t("resetDone"));
+};
+
+$("bCat").onclick = function(){
+  var map = {}, groups = [];
+  for(var i=0; i<channels.length; i++){
+    var c = channels[i];
+    var g = c.group || t("defGroup");
+    if(isCategoryHidden(g)) continue;
+    if(onlyFavs && !favs[c.id]) continue;
+    if(typeFilter !== "ALL" && c.type !== typeFilter) continue;
+    if(!map[g]){ map[g] = 0; groups.push(g); }
+    map[g]++;
+  }
+  groups.sort(compareTrFirst);
+  var total = 0;
+  for(var x=0; x<groups.length; x++) total += map[groups[x]];
+  var h = '<button class="opt '+(cat==="ALL"?"on":"")+'" id="catAll">' + esc(t("all")) + ' ('+total+')</button>';
+  for(var j=0; j<groups.length; j++){
+    h += '<button class="opt '+(cat===groups[j]?"on":"")+'" data-g="'+esc(groups[j])+'">'+esc(groups[j])+' ('+map[groups[j]]+')</button>';
+  }
+  $("catList").innerHTML = h;
+  $("catAll").onclick = function(){ cat="ALL"; shown=PAGE; $("list").scrollTop = 0; closeM("catM"); render(); };
+  var gb = $("catList").querySelectorAll("[data-g]");
+  for(var k=0; k<gb.length; k++){
+    gb[k].onclick = function(){ cat=this.getAttribute("data-g"); shown=PAGE; $("list").scrollTop = 0; closeM("catM"); render(); };
+  }
+  openM("catM");
+};
+
+$("bLoadUrl").onclick = async function(){
+  var u = $("url").value.trim(), tTitle = $("title").value.trim();
+  if(!u) return;
+  var rec = { id: "lst_" + Date.now(), kind: "url", title: tTitle || "LİSTE", url: u };
+  addSavedSource(rec);
+  try { await runSavedSource(rec); }
+  catch(e){ toast("Hata: " + e.message); }
+};
+
+$("bXtream").onclick = async function(){
+  var h = $("xh").value.trim(), u = $("xu").value.trim(), p = $("xp").value.trim(), tTitle = $("title").value.trim();
+  if(!h || !u || !p) return;
+  if(!/^https?:\/\//i.test(h)) h = "http://" + h;
+  var rec = { id: "xt_" + Date.now(), kind: "xtream", title: tTitle || ("XTREAM • " + u), host: h, user: u, pass: p };
+  addSavedSource(rec);
+  try { await runSavedSource(rec); }
+  catch(e){ toast("Hata: " + e.message); }
+};
+
+renderMultiDockGrid();
+loadSavedFromStorage();
+syncTypeButtons();
+renderMiniEpg(null);
+</script>
+</body>
+</html>
